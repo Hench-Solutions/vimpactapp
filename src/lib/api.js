@@ -1,3 +1,6 @@
+import { FORBIDDEN_EVENT, UNREACHABLE_EVENT } from "./access";
+import { expireSession, getSession } from "./session";
+
 const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:8000";
 
 async function unwrap(res) {
@@ -11,33 +14,79 @@ async function unwrap(res) {
   return data.responseObj;
 }
 
-async function postJson(path, body) {
+/** fetch with the session token; a rejected token ends the session. */
+async function send(path, { headers, anonymous, ...init } = {}) {
+  const token = anonymous ? null : getSession()?.token;
   let res;
   try {
     res = await fetch(`${API_BASE}${path}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
+      ...init,
+      headers: {
+        ...headers,
+        ...(token && { Authorization: `Bearer ${token}` }),
+      },
     });
   } catch {
+    // Not for /v1/Me, which is the check this event asks for.
+    if (!anonymous && path !== "/v1/Me") {
+      window.dispatchEvent(new Event(UNREACHABLE_EVENT));
+    }
     throw new Error(
       "Cannot reach the server. Check your connection and try again.",
     );
   }
+  if (res.status === 401 && !anonymous) {
+    const data = await res
+      .clone()
+      .json()
+      .catch(() => null);
+    expireSession(data?.errorObj?.[0]?.errorMessage);
+  }
+  // Access may have changed since the app loaded. Not for /v1/Me, which does the reloading.
+  if (res.status === 403 && path !== "/v1/Me") {
+    window.dispatchEvent(new Event(FORBIDDEN_EVENT));
+  }
+  return res;
+}
+
+async function postJson(path, body, options) {
+  const res = await send(path, {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
   return unwrap(res);
 }
 
-export async function fetchUserList() {
-  let res;
-  try {
-    res = await fetch(`${API_BASE}/v1/User/list`);
-  } catch {
-    throw new Error(
-      "Cannot reach the server. Check your connection and try again.",
-    );
-  }
+/** Minutes this computer is ahead of UTC, so "today" means today here. */
+const timeZoneOffset = () => -new Date().getTimezoneOffset();
+
+async function getList(path) {
+  const res = await send(path);
   if (res.status === 204) return [];
   return unwrap(res);
+}
+
+export async function fetchMe() {
+  const res = await send("/v1/Me");
+  return unwrap(res);
+}
+
+export async function fetchRoles() {
+  return getList("/v1/Role/list");
+}
+
+export async function fetchPages() {
+  return getList("/v1/Role/pages");
+}
+
+export async function saveRole(fields) {
+  return postJson("/v1/Role", fields);
+}
+
+export async function fetchUserList() {
+  return getList("/v1/User/list");
 }
 
 export async function addUser(fields) {
@@ -48,22 +97,25 @@ export async function updateUser(userId, fields) {
   return postJson("/v1/User", { Mode: "Update", UserId: userId, ...fields });
 }
 
-/** Activate / deactivate a user. actingUserId lets the API refuse self-deactivation. */
-export async function setUserActive(userId, isActive, actingUserId) {
+export async function resetGuardPin(userId) {
+  return postJson("/v1/User", { Mode: "ResetPin", UserId: userId });
+}
+
+export async function setUserActive(userId, isActive) {
   return postJson("/v1/User", {
     Mode: "SetActive",
     UserId: userId,
     IsActive: isActive,
-    ActingUserId: actingUserId ?? null,
   });
 }
 
 export async function loginUser(username, password) {
-  return postJson("/v1/User", {
-    Mode: "Login",
-    Username: username,
-    Password: password,
-  });
+  // Anonymous: a wrong password is a normal 401, not an expired session.
+  return postJson(
+    "/v1/User",
+    { Mode: "Login", Username: username, Password: password },
+    { anonymous: true },
+  );
 }
 
 /** Server paths are "/gatepass/{no}/{file}"; absolute URLs pass through. */
@@ -76,30 +128,26 @@ export function resolvePhotoUrl(relativePath) {
   return `${base}${pathPart}`;
 }
 
-export async function fetchAllGatePasses() {
-  let res;
-  try {
-    res = await fetch(`${API_BASE}/v1/GatePass/all`);
-  } catch {
-    throw new Error(
-      "Cannot reach the server. Check your connection and try again.",
-    );
-  }
-  if (res.status === 204) return [];
-  return unwrap(res);
+/** One page of saved gate passes: { items, total, page, pageSize }. */
+export async function fetchGatePassPage(filters) {
+  const query = new URLSearchParams(
+    Object.entries({ ...filters, tz: timeZoneOffset() }).filter(
+      ([, value]) => value !== "" && value != null,
+    ),
+  );
+  return unwrap(await send(`/v1/GatePass/all?${query}`));
+}
+
+export async function fetchGatePass(gatePassId) {
+  return unwrap(await send(`/v1/GatePass/${gatePassId}`));
+}
+
+export async function fetchDashboard() {
+  return unwrap(await send(`/v1/Dashboard?tz=${timeZoneOffset()}`));
 }
 
 export async function fetchGatePassPhotos(gatePassId) {
-  let res;
-  try {
-    res = await fetch(`${API_BASE}/v1/GatePass/${gatePassId}/photos`);
-  } catch {
-    throw new Error(
-      "Cannot reach the server. Check your connection and try again.",
-    );
-  }
-  if (res.status === 204) return [];
-  const photos = await unwrap(res);
+  const photos = await getList(`/v1/GatePass/${gatePassId}/photos`);
   return photos.map((p) => ({
     photoId: p.photoId,
     url: resolvePhotoUrl(p.url),

@@ -2,12 +2,10 @@ import { useState } from "react";
 
 import { useNavigate } from "react-router-dom";
 
-import logo from "../../assets/vimpact-logo.png";
 import DesignToggle from "../../components/DesignToggle";
 import { ArrowRightIcon, EyeIcon, EyeOffIcon } from "../../components/Icons";
 import { loginUser } from "../../lib/api";
-import { homeForRole } from "../../lib/menus";
-import { startSession } from "../../lib/session";
+import { clearNotice, readNotice, startSession } from "../../lib/session";
 import { useVisual } from "../../lib/useVisual";
 
 export default function Login() {
@@ -17,7 +15,7 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [showPass, setShowPass] = useState(false);
   const [errors, setErrors] = useState({});
-  const [formError, setFormError] = useState("");
+  const [formError, setFormError] = useState(readNotice);
   const [loading, setLoading] = useState(false);
 
   async function handleSubmit(e) {
@@ -33,7 +31,8 @@ export default function Login() {
     try {
       const user = await loginUser(username.trim(), password);
       startSession(user);
-      navigate(homeForRole(user.role), { replace: true });
+      clearNotice();
+      navigate(user.homePath || "/", { replace: true });
     } catch (err) {
       setFormError(err.message);
     } finally {
@@ -79,7 +78,11 @@ function ClassicLogin({
   return (
     <div className="login-page">
       <div className="login-panel">
-        <img src={logo} className="login-logo" alt="Vimpact Care Pvt. Ltd." />
+        <img
+          src="/vimpact-logo.png"
+          className="login-logo"
+          alt="Vimpact Care Pvt. Ltd."
+        />
         <div className="login-panel-text">
           <h1>Vimpact App</h1>
           <p>One workspace for gate reconciliation, users, and reports.</p>
@@ -130,7 +133,7 @@ function ClassicLogin({
           )}
 
           <button type="submit" className="login-submit" disabled={loading}>
-            {loading ? "Signing in…" : "Log In"}
+            {loading ? "Signing in…" : "Log in"}
           </button>
         </form>
 
@@ -161,10 +164,14 @@ function ModernLogin({
       <span className="mlogin-blob mlogin-blob-c" />
 
       <form className="mlogin-card" onSubmit={onSubmit} noValidate>
-        <img src={logo} className="mlogin-logo" alt="Vimpact Care Pvt. Ltd." />
+        <img
+          src="/vimpact-logo.png"
+          className="mlogin-logo"
+          alt="Vimpact Care Pvt. Ltd."
+        />
         <h1 className="mlogin-title">Vimpact App</h1>
         <p className="mlogin-sub">
-          Gate reconciliation, users &amp; reports - one workspace
+          Gate reconciliation, users &amp; reports — one workspace
         </p>
 
         <div className="mlogin-field">
@@ -212,7 +219,7 @@ function ModernLogin({
           {loading ?
             "Signing in…"
           : <>
-              Log In
+              Log in
               <ArrowRightIcon size={16} />
             </>
           }

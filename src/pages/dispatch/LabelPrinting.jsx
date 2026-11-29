@@ -1,97 +1,42 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
-import {
-  computeBoxNumbering,
-  downloadTemplate,
-  LABEL_HEADERS,
-  readLabelExcel,
-} from "../../lib/labelExcel";
+import { computeBoxNumbering, readLabelExcel } from "../../lib/labelExcel";
+import { paginate } from "../../lib/paginate";
 import BoxLabel from "./BoxLabel";
+import {
+  buildLabels,
+  keepUpload,
+  keptUpload,
+  loadSettings,
+  rangeFor,
+  SETTINGS_KEY,
+} from "./labelState";
+import LabelSummary from "./LabelSummary";
+import LabelTable from "./LabelTable";
+import LabelTools from "./LabelTools";
+import LabelUpload from "./LabelUpload";
+import PrinterHelp from "./PrinterHelp";
 
 import "./labels.css";
 
-const SETTINGS_KEY = "vimpactapp:labelSettings";
-const DEFAULT_SETTINGS = {
-  company: "VIMPACT CARE PVT LTD",
-  numbering: "sku",
-  offsetX: 0,
-  offsetY: 0,
-};
-const VISIBLE_ROWS = 10; // table scrolls after this many rows
-
-function loadSettings() {
-  try {
-    return {
-      ...DEFAULT_SETTINGS,
-      ...JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}"),
-    };
-  } catch {
-    return DEFAULT_SETTINGS;
-  }
-}
-
-/** Printed box-number range for a row, honouring the user's From/To (reprint) inputs. */
-function rangeFor(row, numbering, input) {
-  const n = numbering[row.id];
-  if (!n) return null;
-  const min = n.offset + 1;
-  const max = n.offset + row.boxes;
-  const from =
-    input?.from === undefined || input.from === "" ? min : Number(input.from);
-  const to =
-    input?.to === undefined || input.to === "" ? max : Number(input.to);
-  const valid =
-    Number.isInteger(from) &&
-    Number.isInteger(to) &&
-    from >= min &&
-    to <= max &&
-    from <= to;
-  return {
-    min,
-    max,
-    from,
-    to,
-    total: n.total,
-    valid,
-    count: valid ? to - from + 1 : 0,
-  };
-}
-
-function buildLabels(row, range, company) {
-  const labels = [];
-  for (let b = range.from; b <= range.to; b++) {
-    labels.push({
-      key: `${row.id}-${b}`,
-      company,
-      item: row.item,
-      fsn: row.fsn,
-      docket: row.docket,
-      po: row.po,
-      transporter: row.transporter,
-      party: row.party,
-      bill: row.bill,
-      boxNo: b,
-      boxTotal: range.total,
-    });
-  }
-  return labels;
-}
-
 export default function LabelPrinting() {
   const [settings, setSettings] = useState(loadSettings);
-  const [file, setFile] = useState(null); // { name, rows, returnsSkipped, totalCheck }
+  const [file, setFile] = useState(() => keptUpload()?.file ?? null); // { name, rows, returnsSkipped, totalCheck }
   const [error, setError] = useState(null); // { message, details[], fileName }
   const [reading, setReading] = useState(false);
   const [dragOver, setDragOver] = useState(false);
-  const [selected, setSelected] = useState(() => new Set());
-  const [ranges, setRanges] = useState({});
+  const [selected, setSelected] = useState(
+    () => keptUpload()?.selected ?? new Set(),
+  );
+  const [ranges, setRanges] = useState(() => keptUpload()?.ranges ?? {});
+  const [tablePage, setTablePage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [search, setSearch] = useState("");
   const [previewId, setPreviewId] = useState(null);
   const [printJob, setPrintJob] = useState(null);
   const [toolsOpen, setToolsOpen] = useState(false); // preview & settings section, collapsed by default
   const inputRef = useRef(null);
-  const tableWrapRef = useRef(null);
 
   useEffect(() => {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
@@ -130,24 +75,11 @@ export default function LabelPrinting() {
     );
   }, [rows, search]);
 
-  // Cap the table at VISIBLE_ROWS rows (rows differ in height, so measure them) and scroll the rest.
-  useLayoutEffect(() => {
-    const wrap = tableWrapRef.current;
-    if (!wrap) return undefined;
-    const measure = () => {
-      const trs = wrap.querySelectorAll("tbody tr");
-      if (trs.length <= VISIBLE_ROWS) {
-        wrap.style.maxHeight = "";
-        return;
-      }
-      let height = wrap.querySelector("thead").offsetHeight;
-      for (let i = 0; i < VISIBLE_ROWS; i++) height += trs[i].offsetHeight;
-      wrap.style.maxHeight = `${height + 2}px`;
-    };
-    measure();
-    window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
-  }, [visibleRows, file]);
+  const shown = paginate(visibleRows, tablePage, pageSize);
+
+  useEffect(() => {
+    keepUpload({ file, selected, ranges });
+  }, [file, selected, ranges]);
 
   const summary = useMemo(() => {
     const selectedRows = rows.filter(
@@ -187,6 +119,7 @@ export default function LabelPrinting() {
       );
       setRanges({});
       setSearch("");
+      setTablePage(1);
       setPreviewId(null);
     } catch (err) {
       setFile(null);
@@ -249,431 +182,58 @@ export default function LabelPrinting() {
 
   return (
     <div className="table-page labels-page">
-      {/* Upload */}
-      <section
-        className={`lbl-upload ${dragOver ? "drag" : ""}`}
-        onDragOver={(e) => {
-          e.preventDefault();
-          setDragOver(true);
-        }}
-        onDragLeave={() => setDragOver(false)}
-        onDrop={(e) => {
-          e.preventDefault();
-          setDragOver(false);
-          handleFile(e.dataTransfer.files?.[0]);
-        }}
-      >
-        <div>
-          <h3>Upload sales Excel</h3>
-          <p>
-            BUSY "List of Sales Vouchers" export with <b>PO NUMBER</b>,{" "}
-            <b>Docket No / Gr No</b>, <b>TRANSPORTER</b>, <b>Sku Code</b> and{" "}
-            <b>CASE / BOX</b>. Drag the file here or choose it.
-          </p>
-          {file && (
-            <p className="lbl-file-name">
-              Loaded: <b>{file.name}</b>
-            </p>
-          )}
-        </div>
-        <div className="lbl-upload-actions">
-          <input
-            ref={inputRef}
-            type="file"
-            accept=".xlsx,.xls"
-            hidden
-            onChange={(e) => handleFile(e.target.files?.[0])}
-          />
-          <button
-            type="button"
-            className="table-search-btn"
-            onClick={() => inputRef.current?.click()}
-            disabled={reading}
-          >
-            {reading ?
-              "Reading…"
-            : file ?
-              "Choose another file"
-            : "Choose Excel file"}
-          </button>
-          <button
-            type="button"
-            className="table-action-btn"
-            onClick={downloadTemplate}
-          >
-            Download blank template
-          </button>
-        </div>
-      </section>
-
-      {error && (
-        <div className="page-banner page-banner-error lbl-reject" role="alert">
-          <b>File rejected{error.fileName ? `: ${error.fileName}` : ""}</b>
-          <p>{error.message}</p>
-          {error.details.length > 0 && (
-            <ul>
-              {error.details.map((d) => (
-                <li key={d}>{d}</li>
-              ))}
-            </ul>
-          )}
-          <p className="lbl-reject-hint">
-            Upload the BUSY "List of Sales Vouchers" export with these columns
-            in this order:{" "}
-            <span className="mono">{LABEL_HEADERS.join(" | ")}</span>
-          </p>
-        </div>
-      )}
+      <LabelUpload
+        file={file}
+        reading={reading}
+        dragOver={dragOver}
+        setDragOver={setDragOver}
+        inputRef={inputRef}
+        handleFile={handleFile}
+        error={error}
+      />
 
       {file && (
         <>
-          {file.totalCheck && !file.totalCheck.ok && (
-            <p className="page-banner page-banner-error">
-              The file's Total row does not match its items:{" "}
-              {[
-                file.totalCheck.boxesFile !== file.totalCheck.boxesTotal &&
-                  `CASE / BOX adds up to ${file.totalCheck.boxesFile} but Total says ${file.totalCheck.boxesTotal}`,
-                Math.abs(file.totalCheck.qtyFile - file.totalCheck.qtyTotal) >=
-                  0.001 &&
-                  `Qty adds up to ${file.totalCheck.qtyFile} but Total says ${file.totalCheck.qtyTotal}`,
-              ]
-                .filter(Boolean)
-                .join("; ")}
-              . Check the export before printing.
-            </p>
-          )}
-          {!file.totalCheck && (
-            <p className="page-banner page-banner-warn">
-              No "Total" row found at the end of the sheet, so the file could
-              not be checked for missing rows.
-            </p>
-          )}
+          <LabelSummary file={file} summary={summary} />
 
-          {/* Summary */}
-          <div className="lbl-stats">
-            <div>
-              <span>Invoices</span>
-              <b>{summary.invoices}</b>
-            </div>
-            <div>
-              <span>Items (SKU rows)</span>
-              <b>{summary.skus}</b>
-              {file.returnsSkipped > 0 && (
-                <small>
-                  {file.returnsSkipped} sales return line(s) skipped
-                </small>
-              )}
-            </div>
-            <div className={summary.errorRows ? "crit" : ""}>
-              <span>Rows with missing data</span>
-              <b>{summary.errorRows}</b>
-            </div>
-            <div
-              className={
-                file.totalCheck ?
-                  file.totalCheck.ok ?
-                    "good"
-                  : "crit"
-                : ""
-              }
-            >
-              <span>Total row check</span>
-              <b>
-                {file.totalCheck ?
-                  file.totalCheck.ok ?
-                    `✓ ${file.totalCheck.boxesTotal} boxes`
-                  : "✗ Mismatch"
-                : "—"}
-              </b>
-            </div>
-            <div className="good">
-              <span>Labels to print</span>
-              <b>{summary.labels}</b>
-            </div>
-          </div>
+          <LabelTools
+            toolsOpen={toolsOpen}
+            setToolsOpen={setToolsOpen}
+            previewLabel={previewLabel}
+            printTest={printTest}
+            printJob={printJob}
+            settings={settings}
+            setSettings={setSettings}
+            updateSetting={updateSetting}
+            setRanges={setRanges}
+          />
 
-          {/* Preview + settings: collapsible, closed by default so the table sits higher */}
-          <section className={`lbl-tools ${toolsOpen ? "open" : ""}`}>
-            <div className="lbl-tools-bar">
-              <button
-                type="button"
-                className="lbl-tools-toggle"
-                aria-expanded={toolsOpen}
-                aria-controls="lbl-tools-body"
-                onClick={() => setToolsOpen((o) => !o)}
-              >
-                <span className="lbl-tools-chev" aria-hidden="true">
-                  ›
-                </span>
-                <span className="lbl-tools-title">
-                  Label preview &amp; settings
-                </span>
-                {previewLabel && (
-                  <span className="lbl-tools-current">
-                    {previewLabel.bill} · {previewLabel.item}
-                  </span>
-                )}
-              </button>
-              <button
-                type="button"
-                className="table-action-btn"
-                onClick={printTest}
-                disabled={!previewLabel || !!printJob}
-              >
-                Test print 1 label
-              </button>
-            </div>
-
-            {toolsOpen && (
-              <div className="lbl-top" id="lbl-tools-body">
-                <div className="lbl-card">
-                  <div className="lbl-card-head">
-                    <h4>Label preview (100 × 50 mm)</h4>
-                  </div>
-                  <div className="lbl-preview">
-                    {previewLabel ?
-                      <BoxLabel
-                        label={previewLabel}
-                        offsetX={settings.offsetX}
-                        offsetY={settings.offsetY}
-                      />
-                    : <p className="lbl-muted">
-                        Fix the rows with missing data to see a preview.
-                      </p>
-                    }
-                  </div>
-                  <p className="lbl-muted lbl-hint">
-                    Click a row in the table to preview its label.
-                  </p>
-                </div>
-
-                <div className="lbl-card lbl-settings">
-                  <h4>Label settings</h4>
-                  <label>
-                    <span>Company name on label</span>
-                    <input
-                      value={settings.company}
-                      onChange={(e) => updateSetting("company", e.target.value)}
-                    />
-                  </label>
-                  <label>
-                    <span>Box numbering</span>
-                    <select
-                      value={settings.numbering}
-                      onChange={(e) => {
-                        updateSetting("numbering", e.target.value);
-                        setRanges({});
-                      }}
-                    >
-                      <option value="sku">Per item (each SKU 1/N)</option>
-                      <option value="invoice">
-                        Per invoice (across items)
-                      </option>
-                    </select>
-                  </label>
-                  <div className="lbl-offsets">
-                    <label>
-                      <span>Shift right (mm)</span>
-                      <input
-                        type="number"
-                        step="0.5"
-                        value={settings.offsetX}
-                        onChange={(e) =>
-                          updateSetting("offsetX", Number(e.target.value) || 0)
-                        }
-                      />
-                    </label>
-                    <label>
-                      <span>Shift down (mm)</span>
-                      <input
-                        type="number"
-                        step="0.5"
-                        value={settings.offsetY}
-                        onChange={(e) =>
-                          updateSetting("offsetY", Number(e.target.value) || 0)
-                        }
-                      />
-                    </label>
-                  </div>
-                  <button
-                    type="button"
-                    className="table-action-btn"
-                    onClick={() => setSettings(DEFAULT_SETTINGS)}
-                  >
-                    Reset settings
-                  </button>
-                </div>
-              </div>
-            )}
-          </section>
-
-          {/* Rows: full width */}
-          <div className="lbl-rows">
-            <div className="table-toolbar lbl-toolbar">
-              <label className="lbl-search">
-                <span>Search</span>
-                <input
-                  type="search"
-                  placeholder="Invoice, party, item, Sku code, PO, docket or transporter"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                />
-              </label>
-              <button
-                type="button"
-                className="table-search-btn"
-                onClick={printSelected}
-                disabled={!summary.labels || !!printJob}
-              >
-                Print {summary.labels} label{summary.labels === 1 ? "" : "s"}
-              </button>
-            </div>
-
-            <div className="table-wrap lbl-table-wrap" ref={tableWrapRef}>
-              <table className="data-table lbl-table">
-                <thead>
-                  <tr>
-                    <th className="col-check">
-                      <input
-                        type="checkbox"
-                        aria-label="Select all"
-                        checked={allVisibleSelected}
-                        onChange={toggleAllVisible}
-                        disabled={!selectableVisible.length}
-                      />
-                    </th>
-                    <th className="col-bill">Invoice / Party</th>
-                    <th>Item</th>
-                    <th className="col-fsn">Sku Code (FSN)</th>
-                    <th className="col-po">PO / Docket / Transporter</th>
-                    <th className="col-boxes">Boxes</th>
-                    <th className="col-range">Print box no.</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {visibleRows.length === 0 && (
-                    <tr>
-                      <td colSpan={7} className="table-empty">
-                        No rows match the search.
-                      </td>
-                    </tr>
-                  )}
-                  {visibleRows.map((row) => {
-                    const range = rangeById[row.id];
-                    const bad = row.errors.length > 0;
-                    return (
-                      <tr
-                        key={row.id}
-                        className={`${bad ? "row-error" : ""} ${previewRow?.id === row.id ? "row-preview" : ""}`}
-                        onClick={() => !bad && setPreviewId(row.id)}
-                      >
-                        <td
-                          className="col-check"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          <input
-                            type="checkbox"
-                            aria-label={`Select ${row.bill} ${row.item}`}
-                            checked={selected.has(row.id)}
-                            disabled={bad}
-                            onChange={() => toggleRow(row.id)}
-                          />
-                        </td>
-                        <td className="col-bill">
-                          <div className="mono">{row.bill}</div>
-                          {row.party && (
-                            <div className="lbl-muted lbl-party-cell">
-                              {row.party}
-                            </div>
-                          )}
-                        </td>
-                        <td>
-                          <div className="lbl-cell-item">{row.item}</div>
-                          {bad && (
-                            <div className="lbl-cell-error">
-                              Missing: {row.errors.join(", ")} (Excel row{" "}
-                              {row.excelRow})
-                            </div>
-                          )}
-                        </td>
-                        <td className="mono col-fsn">{row.fsn || "—"}</td>
-                        <td className="mono col-po">
-                          <div>{row.po || "—"}</div>
-                          <div className="lbl-muted">{row.docket || "—"}</div>
-                          {row.transporter && (
-                            <div className="lbl-muted lbl-transporter">
-                              {row.transporter}
-                            </div>
-                          )}
-                        </td>
-                        <td className="col-boxes">{row.boxes || "—"}</td>
-                        <td
-                          className="col-range"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          {range ?
-                            <div
-                              className={`lbl-range ${range.valid ? "" : "invalid"}`}
-                            >
-                              <input
-                                type="number"
-                                min={range.min}
-                                max={range.max}
-                                placeholder={range.min}
-                                value={ranges[row.id]?.from ?? ""}
-                                onChange={(e) =>
-                                  setRange(row.id, "from", e.target.value)
-                                }
-                                aria-label="From box"
-                              />
-                              <span>to</span>
-                              <input
-                                type="number"
-                                min={range.min}
-                                max={range.max}
-                                placeholder={range.max}
-                                value={ranges[row.id]?.to ?? ""}
-                                onChange={(e) =>
-                                  setRange(row.id, "to", e.target.value)
-                                }
-                                aria-label="To box"
-                              />
-                            </div>
-                          : "—"}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </div>
+          <LabelTable
+            search={search}
+            setSearch={setSearch}
+            setTablePage={setTablePage}
+            printSelected={printSelected}
+            summary={summary}
+            printJob={printJob}
+            allVisibleSelected={allVisibleSelected}
+            toggleAllVisible={toggleAllVisible}
+            selectableVisible={selectableVisible}
+            visibleRows={visibleRows}
+            shown={shown}
+            rangeById={rangeById}
+            previewRow={previewRow}
+            setPreviewId={setPreviewId}
+            selected={selected}
+            toggleRow={toggleRow}
+            ranges={ranges}
+            setRange={setRange}
+            pageSize={pageSize}
+            setPageSize={setPageSize}
+          />
         </>
       )}
 
-      <details className="lbl-card lbl-help">
-        <summary>TSC printer setup (one time)</summary>
-        <ol>
-          <li>
-            Windows → Printers → <b>TSC printer</b> → Printing preferences →
-            Page Setup → <b>New</b> stock: width <b>100 mm</b>, height{" "}
-            <b>50 mm</b>.
-          </li>
-          <li>
-            Stock tab: Media type <b>Labels with gaps</b>, gap height as on the
-            roll (usually 2–3 mm).
-          </li>
-          <li>
-            In Chrome's print dialog: choose the TSC printer, Paper size{" "}
-            <b>100 × 50 mm</b>, Margins <b>None</b>, Scale <b>Default/100</b>,
-            and untick <b>Headers and footers</b>.
-          </li>
-          <li>
-            Use <b>Test print 1 label</b> first. If the text sits off-centre,
-            adjust <i>Shift right / Shift down</i> in Label settings.
-          </li>
-        </ol>
-      </details>
+      <PrinterHelp />
 
       {printJob &&
         createPortal(

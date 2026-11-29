@@ -45,11 +45,30 @@ export function MobileCardSkeleton({ cards = 3 }) {
   );
 }
 
-export function PaneLoader({ label = "Loading…" }) {
+/** Placeholder lines in the shape of a card, for anything that is not a table. */
+export function CardSkeleton({ lines = 4, tall = false }) {
   return (
-    <div className="pane-loader" role="status" aria-live="polite">
-      <span className="brand-spinner" aria-hidden="true" />
-      <p>{label}</p>
+    <div
+      className={`card-skel ${tall ? "tall" : ""}`}
+      aria-busy="true"
+      aria-label="Loading"
+    >
+      {Array.from({ length: lines }, (_, i) => (
+        <span
+          key={i}
+          className={`skel skel-td ${i % 3 === 0 ? "short" : ""}`}
+        />
+      ))}
+    </div>
+  );
+}
+
+/** A page with a card or two still on the way. */
+export function PageSkeleton() {
+  return (
+    <div className="page-skel">
+      <CardSkeleton lines={3} />
+      <CardSkeleton lines={6} />
     </div>
   );
 }

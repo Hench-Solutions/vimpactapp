@@ -1,136 +1,197 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect } from "react";
 
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 
 import {
   MobileCardSkeleton,
   TableSkeleton,
 } from "../../components/LoadingState";
-import { fetchAllGatePasses } from "../../lib/api";
+import DatePicker from "../../components/ui/DatePicker";
+import Pagination from "../../components/ui/Pagination";
+import SearchField from "../../components/ui/SearchField";
+import Select from "../../components/ui/Select";
+import { fetchGatePassPage } from "../../lib/api";
+import { formatDate } from "../../lib/format";
+import { useListParams } from "../../lib/useListParams";
+import { primeCache, useResource } from "../../lib/useResource";
 
-function formatDate(iso) {
-  const d = new Date(iso);
-  return d.toLocaleDateString("en-GB", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
+const INVOICE_OPTIONS = [
+  { value: "", label: "All" },
+  { value: "1", label: "Waiting for invoice" },
+];
+
+function InvoiceBadge({ invoiceNo }) {
+  return invoiceNo ?
+      <span className="status-badge good">{invoiceNo}</span>
+    : <span className="status-badge warn">Pending</span>;
 }
 
 export default function AllEntries() {
   const navigate = useNavigate();
-  const [rows, setRows] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [fromDate, setFromDate] = useState("");
-  const [toDate, setToDate] = useState("");
+  const location = useLocation();
+  const { page, pageSize, get, update } = useListParams();
+  const filters = {
+    page,
+    pageSize,
+    from: get("from"),
+    to: get("to"),
+    search: get("search"),
+    pending: get("pending"),
+  };
+  const key = `gp-list:${JSON.stringify(filters)}`;
+  const fetcher = useCallback(
+    () => fetchGatePassPage(JSON.parse(key.slice(8))),
+    [key],
+  );
+  const { data, error, loading, refreshing, reload } = useResource(
+    key,
+    fetcher,
+    { keepPrevious: true },
+  );
 
-  async function load() {
-    setLoading(true);
-    setError("");
-    try {
-      setRows(await fetchAllGatePasses());
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  }
+  const rows = data?.items ?? [];
+  // An old link, or deleted passes, can ask for a page past the end.
+  const lastPage = data ? Math.ceil(data.total / data.pageSize) : 0;
+  const pastEnd = data?.page === page && lastPage > 0 && page > lastPage;
 
   useEffect(() => {
-    load();
-  }, []);
-
-  const filtered = useMemo(() => {
-    if (!fromDate && !toDate) return rows;
-    return rows.filter((row) => {
-      const created = row.createdAt.slice(0, 10); // "YYYY-MM-DD"
-      if (fromDate && created < fromDate) return false;
-      if (toDate && created > toDate) return false;
-      return true;
-    });
-  }, [rows, fromDate, toDate]);
+    if (pastEnd) update({ page: lastPage });
+  }, [pastEnd, lastPage, update]);
+  const firstNumber = data ? (data.page - 1) * data.pageSize + 1 : 1;
+  const filtered = !!(
+    filters.from ||
+    filters.to ||
+    filters.search ||
+    filters.pending
+  );
+  const emptyText =
+    filtered ? "No gate passes match these filters." : "No gate passes yet.";
 
   function openDetail(row) {
-    navigate(`/gatepass/detail/${row.gatePassId}`, { state: row });
+    primeCache(`gp:${row.gatePassId}`, row); // shows at once, no second request
+    navigate(`/gatepass/detail/${row.gatePassId}`, {
+      state: { from: location.pathname + location.search },
+    });
   }
+
+  const viewButton = (row, className) => (
+    <button
+      type="button"
+      className={`btn btn-secondary ${className}`}
+      onClick={() => openDetail(row)}
+      aria-label={`View gate pass ${row.gatePassNo}`}
+    >
+      View
+    </button>
+  );
 
   return (
     <div className="table-page">
       <div className="table-toolbar">
-        <label>
-          <span>From Date</span>
-          <input
-            type="date"
-            value={fromDate}
-            onChange={(e) => setFromDate(e.target.value)}
+        <SearchField
+          label="Search"
+          placeholder="Gate pass number or guard name"
+          value={filters.search}
+          onChange={(search) => update({ search })}
+        />
+        <div className="toolbar-field">
+          <span>From date</span>
+          <DatePicker
+            label="From date"
+            value={filters.from}
+            max={filters.to || undefined}
+            onChange={(from) => update({ from })}
           />
-        </label>
-        <label>
-          <span>To Date</span>
-          <input
-            type="date"
-            value={toDate}
-            onChange={(e) => setToDate(e.target.value)}
+        </div>
+        <div className="toolbar-field">
+          <span>To date</span>
+          <DatePicker
+            label="To date"
+            value={filters.to}
+            min={filters.from || undefined}
+            onChange={(to) => update({ to })}
           />
-        </label>
+        </div>
+        <div className="toolbar-field">
+          <span>Invoice</span>
+          <Select
+            label="Invoice"
+            value={filters.pending}
+            options={INVOICE_OPTIONS}
+            onChange={(pending) => update({ pending })}
+          />
+        </div>
+        {filtered && (
+          <button
+            type="button"
+            className="btn btn-link"
+            onClick={() =>
+              update({ search: "", from: "", to: "", pending: "" })
+            }
+          >
+            Clear filters
+          </button>
+        )}
         <button
           type="button"
-          className="table-search-btn"
-          onClick={load}
-          disabled={loading}
+          className="btn btn-secondary toolbar-end"
+          onClick={reload}
+          disabled={refreshing}
         >
-          {loading ? "Refreshing…" : "Refresh"}
+          {refreshing ? "Refreshing…" : "Refresh"}
         </button>
       </div>
 
-      {error && <p className="page-banner page-banner-error">{error}</p>}
+      {error && (
+        <p className="page-banner page-banner-error" role="alert">
+          {error}
+        </p>
+      )}
 
       {loading && (
         <>
-          <TableSkeleton columns={6} rows={6} />
+          <TableSkeleton columns={7} rows={8} />
           <MobileCardSkeleton cards={3} />
         </>
       )}
 
-      {!loading && !error && (
-        <>
-          <div className="table-wrap table-desktop">
-            <table className="data-table gp-entries-table">
+      {data && (
+        <div
+          className={refreshing ? "is-refreshing" : ""}
+          aria-busy={refreshing}
+        >
+          <div className="table-wrap table-desktop table-scroll">
+            <table className="data-table table-auto">
               <thead>
                 <tr>
-                  <th className="col-sno">S. No.</th>
-                  <th className="col-gp">Gate Pass No.</th>
-                  <th className="col-docs">No. of Documents</th>
-                  <th className="col-date">Entry Date</th>
-                  <th className="col-guard">Guard Name</th>
-                  <th className="col-action">Action</th>
+                  <th>S. No.</th>
+                  <th>Gate Pass No.</th>
+                  <th>Entry Date</th>
+                  <th>Guard</th>
+                  <th>Documents</th>
+                  <th>Invoice</th>
+                  <th>Action</th>
                 </tr>
               </thead>
               <tbody>
-                {filtered.length === 0 && (
+                {rows.length === 0 && (
                   <tr>
-                    <td colSpan={6} className="table-empty">
-                      No gate passes yet.
+                    <td colSpan={7} className="table-empty">
+                      {emptyText}
                     </td>
                   </tr>
                 )}
-                {filtered.map((row, i) => (
+                {rows.map((row, i) => (
                   <tr key={row.gatePassId}>
-                    <td className="col-sno">{i + 1}</td>
-                    <td className="mono col-gp">{row.gatePassNo}</td>
-                    <td className="col-docs">{row.photoCount}</td>
-                    <td className="col-date">{formatDate(row.createdAt)}</td>
-                    <td className="col-guard">{row.guardName}</td>
-                    <td className="col-action">
-                      <button
-                        type="button"
-                        className="table-action-btn"
-                        onClick={() => openDetail(row)}
-                      >
-                        View
-                      </button>
+                    <td>{firstNumber + i}</td>
+                    <td className="mono">{row.gatePassNo}</td>
+                    <td>{formatDate(row.createdAt)}</td>
+                    <td>{row.guardName}</td>
+                    <td>{row.photoCount}</td>
+                    <td>
+                      <InvoiceBadge invoiceNo={row.invoiceNo} />
                     </td>
+                    <td>{viewButton(row, "btn-sm")}</td>
                   </tr>
                 ))}
               </tbody>
@@ -138,14 +199,12 @@ export default function AllEntries() {
           </div>
 
           <div className="mobile-card-list">
-            {filtered.length === 0 && (
-              <p className="table-empty">No gate passes yet.</p>
-            )}
-            {filtered.map((row, i) => (
+            {rows.length === 0 && <p className="table-empty">{emptyText}</p>}
+            {rows.map((row) => (
               <article className="mobile-card" key={row.gatePassId}>
                 <div className="mobile-card-top">
-                  <span className="mobile-card-index">#{i + 1}</span>
                   <span className="mono mobile-card-id">{row.gatePassNo}</span>
+                  <InvoiceBadge invoiceNo={row.invoiceNo} />
                 </div>
                 <dl className="mobile-card-meta">
                   <div>
@@ -161,17 +220,19 @@ export default function AllEntries() {
                     <dd>{row.guardName}</dd>
                   </div>
                 </dl>
-                <button
-                  type="button"
-                  className="table-action-btn mobile-card-action"
-                  onClick={() => openDetail(row)}
-                >
-                  View
-                </button>
+                {viewButton(row, "btn-block")}
               </article>
             ))}
           </div>
-        </>
+
+          <Pagination
+            page={data.page}
+            pageSize={data.pageSize}
+            total={data.total}
+            onPage={(next) => update({ page: next })}
+            onPageSize={(size) => update({ size })}
+          />
+        </div>
       )}
     </div>
   );

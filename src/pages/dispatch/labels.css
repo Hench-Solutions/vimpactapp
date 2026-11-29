@@ -158,30 +158,6 @@
   flex: 1;
   min-width: 220px;
 }
-.lbl-search input,
-.lbl-settings input,
-.lbl-settings select,
-.lbl-range input {
-  font-family: inherit;
-  font-size: 13.5px;
-  color: var(--ink);
-  padding: 9px 12px;
-  border-radius: 9px;
-  border: 1.5px solid var(--line);
-  background: var(--card);
-  outline: none;
-}
-.lbl-search input:focus,
-.lbl-settings input:focus,
-.lbl-settings select:focus,
-.lbl-range input:focus {
-  border-color: var(--brand-green);
-}
-.table-search-btn:disabled,
-.table-action-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
 
 /* Vertical scroll: max-height (≈10 rows) is set from JS; the header row stays visible. */
 .lbl-table-wrap {
@@ -192,8 +168,9 @@
   top: 0;
   z-index: 2;
 }
+/* The fixed columns take 863px; the rest is the item name's. Narrower screens scroll. */
 .lbl-table {
-  min-width: 820px;
+  min-width: 1040px;
 }
 .lbl-table th,
 .lbl-table td {
@@ -320,7 +297,8 @@
 .lbl-settings h4 {
   grid-column: 1 / -1;
 }
-.lbl-settings label {
+.lbl-settings label,
+.lbl-field-block {
   display: flex;
   flex-direction: column;
   gap: 6px;

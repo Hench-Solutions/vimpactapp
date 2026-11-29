@@ -1,0 +1,237 @@
+import { useState } from "react";
+
+import { PageSkeleton } from "../../components/LoadingState";
+import { isDirectLink, menuFrom } from "../../lib/access";
+import { fetchPages, fetchRoles, saveRole } from "../../lib/api";
+import { invalidate, useResource } from "../../lib/useResource";
+
+const NEW_ROLE = { key: null, name: "", appType: "office", pageKeys: [] };
+
+function roleNote(role) {
+  if (role.appType !== "office") return "Guard app";
+  if (role.isSystem) return "Built in";
+  return `${role.userCount} ${role.userCount === 1 ? "user" : "users"}`;
+}
+
+export default function Roles() {
+  const roleData = useResource("roles", fetchRoles);
+  const pageData = useResource("role-pages", fetchPages);
+  const roles = roleData.data;
+  const pages = pageData.data ?? [];
+  const [chosen, setChosen] = useState(null); // the role being viewed or edited
+  const [savedKey, setSavedKey] = useState(null); // followed after a save
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
+  // Until one is picked, show the last saved role or the first editable one.
+  const draft =
+    chosen ??
+    roles?.find((r) => r.key === savedKey) ??
+    roles?.find((r) => !r.isSystem) ??
+    roles?.[0] ??
+    null;
+  const setDraft = (next) =>
+    setChosen(typeof next === "function" ? next(draft) : next);
+
+  function open(role) {
+    setDraft(role);
+    setError("");
+    setNotice("");
+    setConfirmDelete(false);
+  }
+
+  async function submit(fields, done, nextKey) {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const result = await saveRole(fields);
+      invalidate("roles");
+      invalidate("dashboard");
+      await roleData.reload();
+      setSavedKey(nextKey ?? result?.key ?? null); // after a delete: the first role
+      setChosen(null);
+      setNotice(done);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+      setConfirmDelete(false);
+    }
+  }
+
+  function handleSave(e) {
+    e.preventDefault();
+    if (!draft.name.trim()) return setError("Role name is required.");
+    submit(
+      {
+        Mode: draft.key ? "Update" : "Add",
+        RoleKey: draft.key,
+        Name: draft.name,
+        PageKeys: draft.pageKeys,
+      },
+      "Saved. Users with this role see the change when their page reloads.",
+      draft.key,
+    );
+  }
+
+  if (!draft || !pageData.data) {
+    const loadError = roleData.error || pageData.error;
+    return loadError ?
+        <p className="page-banner page-banner-error">{loadError}</p>
+      : <PageSkeleton />;
+  }
+
+  const isAdmin = draft.isSystem && draft.appType === "office";
+  const locked = !!draft.isSystem;
+  const has = (page) =>
+    isAdmin ||
+    (draft.appType === "office" && draft.pageKeys.includes(page.key));
+  const preview = menuFrom(pages.filter(has));
+
+  function toggle(key) {
+    setDraft((d) => ({
+      ...d,
+      pageKeys:
+        d.pageKeys.includes(key) ?
+          d.pageKeys.filter((k) => k !== key)
+        : [...d.pageKeys, key],
+    }));
+  }
+
+  return (
+    <div className="roles-page">
+      <section className="roles-list" aria-label="Roles">
+        {roles.map((role) => (
+          <button
+            key={role.key}
+            type="button"
+            className={`roles-item ${draft.key === role.key ? "active" : ""}`}
+            aria-pressed={draft.key === role.key}
+            onClick={() => open(role)}
+          >
+            <span>{role.name}</span>
+            <small>{roleNote(role)}</small>
+          </button>
+        ))}
+        <button
+          type="button"
+          className={`roles-item roles-add ${draft.key === null ? "active" : ""}`}
+          onClick={() => open(NEW_ROLE)}
+        >
+          + Add role
+        </button>
+      </section>
+
+      <form className="roles-editor" onSubmit={handleSave} noValidate>
+        <label className="login-field">
+          <span>Role name</span>
+          <input
+            type="text"
+            value={draft.name}
+            maxLength={50}
+            disabled={locked}
+            onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+          />
+        </label>
+
+        {isAdmin && (
+          <p className="roles-note">
+            Admin always has every page, so it can’t be changed.
+          </p>
+        )}
+        {draft.appType !== "office" && (
+          <p className="roles-note">
+            Guards use the guard app and have no pages here.
+          </p>
+        )}
+
+        {draft.appType === "office" &&
+          menuFrom(pages).map(({ section, pages: items }) => (
+            <fieldset key={section} className="roles-section">
+              <legend>{section}</legend>
+              {items.map((page) => (
+                <label key={page.key} className="roles-page-row">
+                  <input
+                    type="checkbox"
+                    checked={has(page)}
+                    disabled={locked || page.adminOnly}
+                    onChange={() => toggle(page.key)}
+                  />
+                  <span>{page.title}</span>
+                  {page.comingSoon && <small>Coming soon</small>}
+                  {page.adminOnly && !isAdmin && <small>Admin only</small>}
+                </label>
+              ))}
+            </fieldset>
+          ))}
+
+        {error && (
+          <p className="page-banner page-banner-error" role="alert">
+            {error}
+          </p>
+        )}
+        {notice && (
+          <p className="roles-saved" role="status">
+            {notice}
+          </p>
+        )}
+
+        {!locked && (
+          <div className="tag-modal-actions">
+            {draft.key &&
+              (confirmDelete ?
+                <button
+                  type="button"
+                  className="btn btn-danger"
+                  disabled={busy}
+                  onClick={() =>
+                    submit(
+                      { Mode: "Delete", RoleKey: draft.key },
+                      "Role deleted.",
+                    )
+                  }
+                >
+                  Confirm delete
+                </button>
+              : <button
+                  type="button"
+                  className="btn btn-secondary"
+                  disabled={busy}
+                  onClick={() => setConfirmDelete(true)}
+                >
+                  Delete role
+                </button>)}
+            <button type="submit" className="btn btn-primary" disabled={busy}>
+              {busy ?
+                "Saving…"
+              : draft.key ?
+                "Save"
+              : "Create role"}
+            </button>
+          </div>
+        )}
+      </form>
+
+      <aside className="roles-preview" aria-label="Sidebar preview">
+        <p className="roles-preview-title">Sidebar preview</p>
+        {preview.length === 0 && (
+          <p className="roles-preview-empty">
+            {draft.appType === "office" ? "No pages yet." : "No office pages."}
+          </p>
+        )}
+        {preview.map((group) => (
+          <div key={group.section} className="roles-preview-group">
+            <strong>{group.section}</strong>
+            {!isDirectLink(group) &&
+              group.pages.map((page) => (
+                <span key={page.key}>{page.title}</span>
+              ))}
+          </div>
+        ))}
+      </aside>
+    </div>
+  );
+}

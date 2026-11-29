@@ -1,20 +1,24 @@
 import { useEffect, useRef, useState } from "react";
 
-import { useLocation, useNavigate } from "react-router-dom";
+import { matchPath, useLocation, useNavigate } from "react-router-dom";
 
+import { pageLabel, useAccess } from "../../lib/access";
+import { SUB_SCREENS } from "../../lib/screens";
 import { clearSession, getSession } from "../../lib/session";
 import DesignToggle from "../DesignToggle";
-import { BellIcon, ChevronDownIcon, MenuIcon } from "../Icons";
+import { ChevronDownIcon, MenuIcon } from "../Icons";
 
-const BREADCRUMB = {
-  "/dashboard": "Dashboard",
-  "/gatepass/review": "Gate Pass · Review Queue",
-  "/gatepass/all": "Gate Pass · All Entries",
-  "/users": "User Management · Users",
-  "/users/roles": "User Management · Roles & Pages",
-  "/dispatch/labels": "Dispatch · Label Printing",
-  "/reports/mis": "Reports · MIS",
-};
+/** The current page's title, plus the sub-screen's when on one. */
+function breadcrumbFor(pathname, pages) {
+  for (const page of pages) {
+    if (page.path === pathname) return pageLabel(page);
+    const sub = (SUB_SCREENS[page.key] ?? []).find((s) =>
+      matchPath(s.path, pathname),
+    );
+    if (sub) return `${pageLabel(page)} · ${sub.title}`;
+  }
+  return "Vimpact App";
+}
 
 function displayName(session) {
   return session?.name || session?.username || "";
@@ -25,9 +29,9 @@ export default function TopNav({ collapsed, onToggle, isMobile, mobileOpen }) {
   const ref = useRef(null);
   const location = useLocation();
   const navigate = useNavigate();
-  const session = getSession();
-  const crumb = BREADCRUMB[location.pathname] || "Vimpact App";
-  const name = displayName(session);
+  const access = useAccess();
+  const crumb = breadcrumbFor(location.pathname, access.pages);
+  const name = access.name || displayName(getSession());
   const initial = (name || "U").charAt(0).toUpperCase();
 
   useEffect(() => {
@@ -69,15 +73,6 @@ export default function TopNav({ collapsed, onToggle, isMobile, mobileOpen }) {
       <div className="topnav-right">
         <DesignToggle compact />
         <span className="topnav-sep" aria-hidden="true" />
-        <button
-          type="button"
-          className="topnav-icon"
-          aria-label="Notifications"
-        >
-          <BellIcon size={18} />
-          <span className="topnav-badge">3</span>
-        </button>
-
         <div
           className={`topnav-user ${open ? "open" : ""}`}
           ref={ref}
@@ -98,9 +93,7 @@ export default function TopNav({ collapsed, onToggle, isMobile, mobileOpen }) {
             {initial}
           </div>
           <span className="topnav-name">{name || "User"}</span>
-          {session?.role && (
-            <span className="topnav-role-chip">{session.role}</span>
-          )}
+          <span className="topnav-role-chip">{access.roleName}</span>
           <span className="topnav-caret" aria-hidden="true">
             <ChevronDownIcon size={14} />
           </span>
