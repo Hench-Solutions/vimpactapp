@@ -1,10 +1,9 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 
-import logo from "../../assets/vimpact-logo.png";
-import { getMenuForRole } from "../../lib/menus";
-import { clearSession, getSession } from "../../lib/session";
+import { isDirectLink, menuFrom, useAccess } from "../../lib/access";
+import { clearSession } from "../../lib/session";
 import { LogoutIcon } from "../Icons";
 
 function pathMatches(pathname, target) {
@@ -18,41 +17,31 @@ export default function Sidebar({ collapsed, mobileOpen, onNavigate }) {
   const [openSection, setOpenSection] = useState(null);
   const location = useLocation();
   const navigate = useNavigate();
-  const session = getSession();
-  const menu = getMenuForRole(session?.role);
+  const menu = menuFrom(useAccess().pages);
 
-  useEffect(() => {
-    for (const section of menu) {
-      if (section.items.length === 0 && section.pageUrl) {
-        if (pathMatches(location.pathname, section.pageUrl)) {
-          setOpenSection(section.pageId);
-          return;
-        }
-      }
-      const active = section.items.some(
-        (i) => i.pageUrl && pathMatches(location.pathname, i.pageUrl),
-      );
-      if (active) {
-        setOpenSection(section.pageId);
-        return;
-      }
-    }
-  }, [location.pathname]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Open the section that holds the current page, including its sub-screens.
+  const activeSection = menu.find((group) =>
+    group.pages.some((p) => pathMatches(location.pathname, p.path)),
+  )?.section;
+
+  const [shownFor, setShownFor] = useState(null);
+  const place = `${activeSection}|${location.pathname}`;
+  if (shownFor !== place) {
+    setShownFor(place);
+    if (activeSection) setOpenSection(activeSection);
+  }
 
   function handleLogout() {
     clearSession();
     navigate("/login", { replace: true });
   }
 
-  function handleSectionClick(section) {
-    const direct = section.items.length === 0 && section.pageUrl;
-    if (direct) {
-      navigate(section.pageUrl);
+  function handleSectionClick(group) {
+    if (isDirectLink(group)) {
+      navigate(group.pages[0].path);
       onNavigate?.();
     } else {
-      setOpenSection((prev) =>
-        prev === section.pageId ? null : section.pageId,
-      );
+      setOpenSection((prev) => (prev === group.section ? null : group.section));
     }
   }
 
@@ -62,38 +51,42 @@ export default function Sidebar({ collapsed, mobileOpen, onNavigate }) {
       aria-label="Main navigation"
     >
       <div className="sidebar-brand">
-        <img src={logo} alt="Vimpact Care" className="sidebar-logo" />
+        <img
+          src="/vimpact-logo.png"
+          alt="Vimpact Care"
+          className="sidebar-logo"
+        />
         {!collapsed && <span className="sidebar-brand-text">Vimpact App</span>}
       </div>
 
       <nav className="sidebar-nav">
-        {menu.map((section) => {
-          const isDirect = section.items.length === 0 && !!section.pageUrl;
-          const isOpen = openSection === section.pageId;
-          const isDirectActive =
-            isDirect && pathMatches(location.pathname, section.pageUrl);
-          const hasActiveChild = section.items.some(
-            (i) => i.pageUrl && pathMatches(location.pathname, i.pageUrl),
+        {menu.map((group) => {
+          const isDirect = isDirectLink(group);
+          const isOpen = openSection === group.section;
+          const hasActive = group.pages.some((p) =>
+            pathMatches(location.pathname, p.path),
           );
+          const isDirectActive = isDirect && hasActive;
+          const hasActiveChild = !isDirect && hasActive;
 
           return (
-            <div className="sidebar-section" key={section.pageId}>
+            <div className="sidebar-section" key={group.section}>
               <div
-                className={`sidebar-title ${isOpen || isDirectActive || hasActiveChild ? "open" : ""} ${isDirectActive ? "active" : ""} ${hasActiveChild ? "child-active" : ""}`}
-                onClick={() => handleSectionClick(section)}
+                className={`sidebar-title ${isOpen || hasActive ? "open" : ""} ${isDirectActive ? "active" : ""} ${hasActiveChild ? "child-active" : ""}`}
+                onClick={() => handleSectionClick(group)}
                 role="button"
                 tabIndex={0}
-                title={collapsed ? section.section : undefined}
+                title={collapsed ? group.section : undefined}
                 aria-current={isDirectActive ? "page" : undefined}
                 aria-expanded={!isDirect ? isOpen : undefined}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
                     e.preventDefault();
-                    handleSectionClick(section);
+                    handleSectionClick(group);
                   }
                 }}
               >
-                <span className="sidebar-title-label">{section.section}</span>
+                <span className="sidebar-title-label">{group.section}</span>
                 {!isDirect && (
                   <i className={`chev ${isOpen ? "rot" : ""}`}>›</i>
                 )}
@@ -105,12 +98,12 @@ export default function Sidebar({ collapsed, mobileOpen, onNavigate }) {
                   hidden={!isOpen}
                   inert={!isOpen ? true : undefined}
                 >
-                  {section.items.map((item) => (
+                  {group.pages.map((page) => (
                     <NavLink
-                      key={item.pageId}
-                      to={item.pageUrl}
+                      key={page.key}
+                      to={page.path}
                       end
-                      title={collapsed ? item.pageTitle : undefined}
+                      title={collapsed ? page.title : undefined}
                       className={({ isActive }) =>
                         `sidebar-link ${isActive ? "active" : ""}`
                       }
@@ -118,9 +111,7 @@ export default function Sidebar({ collapsed, mobileOpen, onNavigate }) {
                       tabIndex={isOpen ? undefined : -1}
                     >
                       <span className="dot" aria-hidden="true" />
-                      <span className="sidebar-link-text">
-                        {item.pageTitle}
-                      </span>
+                      <span className="sidebar-link-text">{page.title}</span>
                     </NavLink>
                   ))}
                 </div>

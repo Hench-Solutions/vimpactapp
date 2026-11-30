@@ -1,16 +1,12 @@
-import { useEffect } from "react";
-
 import { setVisual, useVisual } from "../lib/useVisual";
 
-// Review-only theme toggle (not shipped product).
+const OPTIONS = [
+  { value: "green", label: "Modern" },
+  { value: "charcoal", label: "Classic" },
+];
+
 export default function DesignToggle({ compact = false, floating = false }) {
   const visual = useVisual();
-
-  useEffect(() => {
-    if (visual === "green")
-      document.documentElement.setAttribute("data-visual", "green");
-    else document.documentElement.removeAttribute("data-visual");
-  }, [visual]);
 
   return (
     <div
@@ -18,20 +14,17 @@ export default function DesignToggle({ compact = false, floating = false }) {
       role="group"
       aria-label="Visual theme"
     >
-      <button
-        type="button"
-        className={visual === "charcoal" ? "active" : ""}
-        onClick={() => setVisual("charcoal")}
-      >
-        {compact ? "Classic" : "Classic"}
-      </button>
-      <button
-        type="button"
-        className={visual === "green" ? "active" : ""}
-        onClick={() => setVisual("green")}
-      >
-        {compact ? "Modern" : "Modern"}
-      </button>
+      {OPTIONS.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          className={visual === option.value ? "active" : ""}
+          aria-pressed={visual === option.value}
+          onClick={() => setVisual(option.value)}
+        >
+          {option.label}
+        </button>
+      ))}
     </div>
   );
 }

@@ -1,313 +1,19 @@
-import { useEffect, useMemo, useState } from "react";
+import { useState } from "react";
 
-import {
-  MobileCardSkeleton,
-  TableSkeleton,
-} from "../../components/LoadingState";
-import {
-  addUser,
-  fetchUserList,
-  setUserActive,
-  updateUser,
-} from "../../lib/api";
+import { ListSkeleton } from "../../components/LoadingState";
+import ActionMenu from "../../components/ui/ActionMenu";
+import Pagination from "../../components/ui/Pagination";
+import SearchField from "../../components/ui/SearchField";
+import Select from "../../components/ui/Select";
+import { fetchRoles, fetchUserList } from "../../lib/api";
+import { paginate } from "../../lib/paginate";
 import { getSession } from "../../lib/session";
-
-const ROLES = [
-  { value: "Admin", label: "Admin" },
-  { value: "OfficeStaff", label: "Office Staff" },
-  { value: "Despatch", label: "Despatch" },
-  { value: "Guard", label: "Guard" },
-];
-
-const EMPTY_FORM = {
-  Name: "",
-  Mobile: "",
-  Role: "Admin",
-  GateName: "",
-  Designation: "",
-  Email: "",
-  Username: "",
-  Password: "",
-};
-
-function UserFormModal({ initial, onCancel, onSaved }) {
-  const isEdit = !!initial;
-  const [form, setForm] = useState(
-    initial ?
-      {
-        Name: initial.name,
-        Mobile: initial.mobile,
-        Role: initial.role,
-        GateName: initial.gateName || "",
-        Designation: initial.designation || "",
-        Email: initial.email || "",
-        Username: initial.username || "",
-        Password: "",
-      }
-    : EMPTY_FORM,
-  );
-  const [error, setError] = useState("");
-  const [saving, setSaving] = useState(false);
-
-  const canLogin = form.Role !== "Guard"; // only Admin/OfficeStaff log into vimpactapp
-
-  function set(field, value) {
-    setForm((prev) => ({ ...prev, [field]: value }));
-  }
-
-  async function handleSubmit(e) {
-    e.preventDefault();
-    setError("");
-
-    if (canLogin && !form.Username.trim())
-      return setError("Username is required for this role.");
-    if (canLogin && !isEdit && !form.Password)
-      return setError("Password is required for this role.");
-
-    setSaving(true);
-    try {
-      const payload = {
-        Name: form.Name.trim(),
-        Mobile: form.Mobile.trim(),
-        Role: form.Role,
-        GateName: form.Role === "Guard" ? form.GateName.trim() || null : null,
-        Designation: form.Designation.trim() || null,
-        Email: form.Email.trim() || null,
-        Username: canLogin ? form.Username.trim() : null,
-        // Blank password on edit means "leave unchanged"; on add it's already required above.
-        Password: canLogin && form.Password ? form.Password : null,
-      };
-      if (isEdit) await updateUser(initial.userId, payload);
-      else await addUser(payload);
-      onSaved();
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  return (
-    <div className="tag-modal-overlay" onClick={onCancel}>
-      <div className="tag-modal" onClick={(e) => e.stopPropagation()}>
-        <h3>{isEdit ? "Edit User" : "Add User"}</h3>
-        <p className="tag-modal-sub">Basic employee information and role.</p>
-
-        <form onSubmit={handleSubmit} noValidate>
-          <label className="login-field">
-            <span>Name</span>
-            <input
-              type="text"
-              value={form.Name}
-              onChange={(e) => set("Name", e.target.value)}
-              autoFocus
-              required
-            />
-          </label>
-
-          <label className="login-field">
-            <span>Mobile</span>
-            <input
-              type="text"
-              inputMode="numeric"
-              maxLength={10}
-              value={form.Mobile}
-              onChange={(e) => set("Mobile", e.target.value.replace(/\D/g, ""))}
-              required
-            />
-          </label>
-
-          <label className="login-field">
-            <span>Role</span>
-            <select
-              value={form.Role}
-              onChange={(e) => set("Role", e.target.value)}
-            >
-              {ROLES.map((r) => (
-                <option key={r.value} value={r.value}>
-                  {r.label}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          {form.Role === "Guard" && (
-            <label className="login-field">
-              <span>Gate</span>
-              <input
-                type="text"
-                value={form.GateName}
-                onChange={(e) => set("GateName", e.target.value)}
-                placeholder="e.g. Gate 1"
-              />
-            </label>
-          )}
-
-          <label className="login-field">
-            <span>Designation</span>
-            <input
-              type="text"
-              value={form.Designation}
-              onChange={(e) => set("Designation", e.target.value)}
-              placeholder="Optional"
-            />
-          </label>
-
-          <label className="login-field">
-            <span>Email</span>
-            <input
-              type="email"
-              value={form.Email}
-              onChange={(e) => set("Email", e.target.value)}
-              placeholder="Optional"
-            />
-          </label>
-
-          {canLogin && (
-            <>
-              <label className="login-field">
-                <span>
-                  Username{" "}
-                  <em
-                    style={{
-                      fontStyle: "normal",
-                      color: "var(--ink-faint)",
-                      fontWeight: 500,
-                    }}
-                  >
-                    for vimpactapp login
-                  </em>
-                </span>
-                <input
-                  type="text"
-                  value={form.Username}
-                  onChange={(e) => set("Username", e.target.value)}
-                  autoComplete="off"
-                />
-              </label>
-
-              <label className="login-field">
-                <span>
-                  Password{" "}
-                  {isEdit && (
-                    <em
-                      style={{
-                        fontStyle: "normal",
-                        color: "var(--ink-faint)",
-                        fontWeight: 500,
-                      }}
-                    >
-                      leave blank to keep unchanged
-                    </em>
-                  )}
-                </span>
-                <input
-                  type="password"
-                  value={form.Password}
-                  onChange={(e) => set("Password", e.target.value)}
-                  autoComplete="new-password"
-                />
-              </label>
-            </>
-          )}
-
-          {error && (
-            <p className="login-field" style={{ color: "var(--crit)" }}>
-              {error}
-            </p>
-          )}
-
-          <div className="tag-modal-actions">
-            <button
-              type="button"
-              className="btn-ghost"
-              onClick={onCancel}
-              disabled={saving}
-            >
-              Cancel
-            </button>
-            <button type="submit" className="btn-primary" disabled={saving}>
-              {saving ? "Saving…" : "Save"}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-  );
-}
-
-function StatusConfirmModal({ user, onCancel, onDone }) {
-  const activating = !user.isActive;
-  const [error, setError] = useState("");
-  const [saving, setSaving] = useState(false);
-
-  async function confirm() {
-    setError("");
-    setSaving(true);
-    try {
-      await setUserActive(user.userId, activating, getSession()?.userId);
-      onDone();
-    } catch (err) {
-      setError(err.message);
-      setSaving(false);
-    }
-  }
-
-  return (
-    <div className="tag-modal-overlay" onClick={saving ? undefined : onCancel}>
-      <div
-        className="tag-modal"
-        role="dialog"
-        aria-modal="true"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <h3>{activating ? "Activate user?" : "Deactivate user?"}</h3>
-        <p className="tag-modal-sub">
-          <b>{user.name}</b> (
-          {ROLES.find((r) => r.value === user.role)?.label || user.role},{" "}
-          {user.mobile})
-        </p>
-        <p className="user-status-note">
-          {activating ?
-            "They will be able to log in again."
-          : user.role === "Guard" ?
-            "They will not be able to log in to the Guard app, and an open session stops working immediately. Their gate passes are kept."
-          : "They will not be able to log in to Vimpact App. Their records are kept."
-          }
-        </p>
-
-        {error && (
-          <p className="login-field" style={{ color: "var(--crit)" }}>
-            {error}
-          </p>
-        )}
-
-        <div className="tag-modal-actions">
-          <button
-            type="button"
-            className="btn-ghost"
-            onClick={onCancel}
-            disabled={saving}
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            className={activating ? "btn-primary" : "btn-primary btn-danger"}
-            onClick={confirm}
-            disabled={saving}
-          >
-            {saving ?
-              "Saving…"
-            : activating ?
-              "Activate"
-            : "Deactivate"}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
+import { useListParams } from "../../lib/useListParams";
+import { invalidate, useResource } from "../../lib/useResource";
+import ResetPinModal from "./ResetPinModal";
+import StatusConfirmModal from "./StatusConfirmModal";
+import UserFormModal from "./UserFormModal";
+import { roleName, usesGuardApp } from "./userRoles";
 
 function StatusBadge({ active }) {
   return (
@@ -317,91 +23,137 @@ function StatusBadge({ active }) {
   );
 }
 
+const STATUS_FILTERS = ["all", "active", "inactive"];
+const HEADINGS = [
+  "S. No.",
+  "Name",
+  "Mobile",
+  "Role",
+  "Gate",
+  "Designation",
+  "Status",
+  "Action",
+];
+
 export default function Users() {
-  const [rows, setRows] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const users = useResource("users", fetchUserList);
+  const roleData = useResource("roles", fetchRoles);
+  const rows = users.data ?? [];
+  const roles = roleData.data ?? [];
+  const loading = users.loading || roleData.loading;
+  const error = users.error || roleData.error;
   const [modalUser, setModalUser] = useState(undefined); // undefined = closed, null = add, object = edit
   const [statusUser, setStatusUser] = useState(null); // user awaiting activate/deactivate confirmation
-  const [statusFilter, setStatusFilter] = useState("all"); // all | active | inactive
+  const [pinUser, setPinUser] = useState(null); // guard awaiting PIN reset
+  const { page, pageSize, get, update } = useListParams();
+  const search = get("search");
+  const statusFilter =
+    STATUS_FILTERS.includes(get("status")) ? get("status") : "all";
   const myUserId = getSession()?.userId;
 
-  async function load() {
-    setLoading(true);
-    setError("");
-    try {
-      setRows(await fetchUserList());
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  }
+  const counts = {
+    all: rows.length,
+    active: rows.filter((r) => r.isActive).length,
+    inactive: rows.filter((r) => !r.isActive).length,
+  };
 
-  useEffect(() => {
-    load();
-  }, []);
-
-  const counts = useMemo(
-    () => ({
-      all: rows.length,
-      active: rows.filter((r) => r.isActive).length,
-      inactive: rows.filter((r) => !r.isActive).length,
-    }),
-    [rows],
+  const term = search.trim().toLowerCase();
+  const filtered = rows.filter(
+    (r) =>
+      (statusFilter === "all" || r.isActive === (statusFilter === "active")) &&
+      (!term ||
+        [
+          r.name,
+          r.mobile,
+          roleName(roles, r.role),
+          r.gateName,
+          r.designation,
+        ].some((v) => v?.toLowerCase().includes(term))),
   );
+  const shown = paginate(filtered, page, pageSize);
 
-  const filtered = useMemo(() => {
-    if (statusFilter === "active") return rows.filter((r) => r.isActive);
-    if (statusFilter === "inactive") return rows.filter((r) => !r.isActive);
-    return rows;
-  }, [rows, statusFilter]);
+  function afterChange() {
+    invalidate("users");
+    invalidate("roles"); // each role shows how many users it has
+    invalidate("dashboard");
+  }
 
   function handleSaved() {
     setModalUser(undefined);
-    load();
+    afterChange();
   }
 
   function handleStatusDone() {
     setStatusUser(null);
-    load();
+    afterChange();
   }
 
-  function statusButton(row, extraClass = "") {
-    if (row.userId === myUserId) return null; // you can't deactivate yourself
+  /** One line per row: Edit, and the less common actions in a menu. */
+  function actions(row) {
+    const items = [];
+    if (usesGuardApp(roles, row.role))
+      items.push({ label: "Reset PIN", onSelect: () => setPinUser(row) });
+    if (row.userId !== myUserId)
+      // you can't deactivate yourself
+      items.push({
+        label: row.isActive ? "Deactivate" : "Activate",
+        danger: row.isActive,
+        onSelect: () => setStatusUser(row),
+      });
     return (
-      <button
-        type="button"
-        className={`table-action-btn ${row.isActive ? "btn-deactivate" : ""} ${extraClass}`}
-        onClick={() => setStatusUser(row)}
-      >
-        {row.isActive ? "Deactivate" : "Activate"}
-      </button>
+      <div className="row-actions">
+        <button
+          type="button"
+          className="btn btn-secondary btn-sm"
+          onClick={() => setModalUser(row)}
+          aria-label={`Edit ${row.name}`}
+        >
+          Edit
+        </button>
+        {items.length > 0 ?
+          <ActionMenu label={`More actions for ${row.name}`} items={items} />
+        : <span className="row-actions-gap" />}
+      </div>
     );
   }
 
   const emptyText =
-    rows.length === 0 ? "No users yet." : `No ${statusFilter} users.`;
+    rows.length === 0 ? "No users yet." : "No users match these filters.";
 
   return (
     <div className="table-page">
       <div className="table-toolbar">
-        <label>
+        <SearchField
+          label="Search"
+          placeholder="Name, mobile, role or gate"
+          value={search}
+          onChange={(value) => update({ search: value })}
+        />
+        <div className="toolbar-field">
           <span>Status</span>
-          <select
-            className="user-status-filter"
+          <Select
+            label="Status"
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-          >
-            <option value="all">All ({counts.all})</option>
-            <option value="active">Active ({counts.active})</option>
-            <option value="inactive">Inactive ({counts.inactive})</option>
-          </select>
-        </label>
+            options={[
+              ...STATUS_FILTERS.map((value) => ({
+                value,
+                // No counts until the list has arrived: "All (0)" reads as empty.
+                label:
+                  value[0].toUpperCase() +
+                  value.slice(1) +
+                  (users.data ? ` (${counts[value]})` : ""),
+              })),
+            ]}
+            onChange={(status) =>
+              update({ status: status === "all" ? "" : status })
+            }
+          />
+        </div>
         <button
           type="button"
-          className="table-search-btn"
+          className="btn btn-primary toolbar-end"
           onClick={() => setModalUser(null)}
+          disabled={loading}
         >
           + Add User
         </button>
@@ -410,26 +162,22 @@ export default function Users() {
       {error && <p className="page-banner page-banner-error">{error}</p>}
 
       {loading && (
-        <>
-          <TableSkeleton columns={8} rows={6} />
-          <MobileCardSkeleton cards={3} />
-        </>
+        <ListSkeleton
+          headings={HEADINGS}
+          cardLabels={["Mobile", "Role", "Gate", "Designation"]}
+          rows={pageSize}
+        />
       )}
 
-      {!loading && !error && (
+      {users.data && roleData.data && (
         <>
-          <div className="table-wrap table-desktop">
-            <table className="data-table">
+          <div className="table-wrap table-desktop table-scroll">
+            <table className="data-table table-auto">
               <thead>
                 <tr>
-                  <th className="col-sno">S. No.</th>
-                  <th>Name</th>
-                  <th>Mobile</th>
-                  <th>Role</th>
-                  <th>Gate</th>
-                  <th>Designation</th>
-                  <th className="col-status">Status</th>
-                  <th className="col-user-actions">Action</th>
+                  {HEADINGS.map((heading) => (
+                    <th key={heading}>{heading}</th>
+                  ))}
                 </tr>
               </thead>
               <tbody>
@@ -440,12 +188,12 @@ export default function Users() {
                     </td>
                   </tr>
                 )}
-                {filtered.map((row, i) => (
+                {shown.rows.map((row, i) => (
                   <tr
                     key={row.userId}
                     className={row.isActive ? "" : "row-inactive"}
                   >
-                    <td className="col-sno">{i + 1}</td>
+                    <td>{shown.start + i + 1}</td>
                     <td>
                       {row.name}
                       {row.userId === myUserId && (
@@ -453,27 +201,13 @@ export default function Users() {
                       )}
                     </td>
                     <td className="mono">{row.mobile}</td>
-                    <td>
-                      {ROLES.find((r) => r.value === row.role)?.label ||
-                        row.role}
-                    </td>
+                    <td>{roleName(roles, row.role)}</td>
                     <td>{row.gateName || "—"}</td>
                     <td>{row.designation || "—"}</td>
-                    <td className="col-status">
+                    <td>
                       <StatusBadge active={row.isActive} />
                     </td>
-                    <td className="col-user-actions">
-                      <div className="user-actions">
-                        <button
-                          type="button"
-                          className="table-action-btn"
-                          onClick={() => setModalUser(row)}
-                        >
-                          Edit
-                        </button>
-                        {statusButton(row)}
-                      </div>
-                    </td>
+                    <td>{actions(row)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -484,13 +218,15 @@ export default function Users() {
             {filtered.length === 0 && (
               <p className="table-empty">{emptyText}</p>
             )}
-            {filtered.map((row, i) => (
+            {shown.rows.map((row, i) => (
               <article
                 className={`mobile-card ${row.isActive ? "" : "row-inactive"}`}
                 key={row.userId}
               >
                 <div className="mobile-card-top">
-                  <span className="mobile-card-index">#{i + 1}</span>
+                  <span className="mobile-card-index">
+                    #{shown.start + i + 1}
+                  </span>
                   <strong className="mobile-card-id">{row.name}</strong>
                   <StatusBadge active={row.isActive} />
                 </div>
@@ -501,10 +237,7 @@ export default function Users() {
                   </div>
                   <div>
                     <dt>Role</dt>
-                    <dd>
-                      {ROLES.find((r) => r.value === row.role)?.label ||
-                        row.role}
-                    </dd>
+                    <dd>{roleName(roles, row.role)}</dd>
                   </div>
                   <div>
                     <dt>Gate</dt>
@@ -515,32 +248,40 @@ export default function Users() {
                     <dd>{row.designation || "—"}</dd>
                   </div>
                 </dl>
-                <div className="user-actions">
-                  <button
-                    type="button"
-                    className="table-action-btn mobile-card-action"
-                    onClick={() => setModalUser(row)}
-                  >
-                    Edit
-                  </button>
-                  {statusButton(row, "mobile-card-action")}
-                </div>
+                {actions(row)}
               </article>
             ))}
           </div>
+
+          <Pagination
+            page={shown.page}
+            pageSize={pageSize}
+            total={filtered.length}
+            onPage={(next) => update({ page: next })}
+            onPageSize={(size) => update({ size })}
+          />
         </>
       )}
 
       {modalUser !== undefined && (
         <UserFormModal
           initial={modalUser}
+          roles={roles}
           onCancel={() => setModalUser(undefined)}
           onSaved={handleSaved}
+        />
+      )}
+      {pinUser && (
+        <ResetPinModal
+          user={pinUser}
+          onCancel={() => setPinUser(null)}
+          onDone={() => setPinUser(null)}
         />
       )}
       {statusUser && (
         <StatusConfirmModal
           user={statusUser}
+          roles={roles}
           onCancel={() => setStatusUser(null)}
           onDone={handleStatusDone}
         />
