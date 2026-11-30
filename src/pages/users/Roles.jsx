@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { PageSkeleton } from "../../components/LoadingState";
+import { Bone } from "../../components/LoadingState";
 import { isDirectLink, menuFrom } from "../../lib/access";
 import { fetchPages, fetchRoles, saveRole } from "../../lib/api";
 import { invalidate, useResource } from "../../lib/useResource";
@@ -11,6 +11,52 @@ function roleNote(role) {
   if (role.appType !== "office") return "Guard app";
   if (role.isSystem) return "Built in";
   return `${role.userCount} ${role.userCount === 1 ? "user" : "users"}`;
+}
+
+/** Page-name widths, grouped the way the editor groups pages by section. */
+const SKELETON_SECTIONS = [[96], [130, 104], [112, 140], [100], [118]];
+
+function RolesSkeleton() {
+  return (
+    <div className="roles-page" aria-busy="true" aria-label="Loading">
+      <section className="roles-list">
+        {[0, 1, 2, 3, 4].map((i) => (
+          <Bone key={i} height={42} />
+        ))}
+      </section>
+      <div className="roles-editor">
+        <div className="login-field">
+          <span>Role name</span>
+          <Bone height="var(--control-height)" />
+        </div>
+        {SKELETON_SECTIONS.map((widths) => (
+          <div key={widths.join()} className="roles-section">
+            <div className="skel-text">
+              <Bone width={84} line />
+            </div>
+            {widths.map((width) => (
+              <div key={width} className="roles-page-row">
+                <Bone width={18} height={18} />
+                <span className="skel-text">
+                  <Bone width={width} line />
+                </span>
+              </div>
+            ))}
+          </div>
+        ))}
+        <div className="tag-modal-actions">
+          <Bone width={104} height="var(--control-height)" />
+          <Bone width={72} height="var(--control-height)" />
+        </div>
+      </div>
+      <aside className="roles-preview">
+        <p className="roles-preview-title">Sidebar preview</p>
+        {[90, 120, 100].map((width) => (
+          <Bone key={width} width={width} />
+        ))}
+      </aside>
+    </div>
+  );
 }
 
 export default function Roles() {
@@ -81,7 +127,7 @@ export default function Roles() {
     const loadError = roleData.error || pageData.error;
     return loadError ?
         <p className="page-banner page-banner-error">{loadError}</p>
-      : <PageSkeleton />;
+      : <RolesSkeleton />;
   }
 
   const isAdmin = draft.isSystem && draft.appType === "office";

@@ -1,9 +1,6 @@
 import { useState } from "react";
 
-import {
-  MobileCardSkeleton,
-  TableSkeleton,
-} from "../../components/LoadingState";
+import { ListSkeleton } from "../../components/LoadingState";
 import ActionMenu from "../../components/ui/ActionMenu";
 import Pagination from "../../components/ui/Pagination";
 import SearchField from "../../components/ui/SearchField";
@@ -27,6 +24,16 @@ function StatusBadge({ active }) {
 }
 
 const STATUS_FILTERS = ["all", "active", "inactive"];
+const HEADINGS = [
+  "S. No.",
+  "Name",
+  "Mobile",
+  "Role",
+  "Gate",
+  "Designation",
+  "Status",
+  "Action",
+];
 
 export default function Users() {
   const users = useResource("users", fetchUserList);
@@ -128,9 +135,14 @@ export default function Users() {
             label="Status"
             value={statusFilter}
             options={[
-              { value: "all", label: `All (${counts.all})` },
-              { value: "active", label: `Active (${counts.active})` },
-              { value: "inactive", label: `Inactive (${counts.inactive})` },
+              ...STATUS_FILTERS.map((value) => ({
+                value,
+                // No counts until the list has arrived: "All (0)" reads as empty.
+                label:
+                  value[0].toUpperCase() +
+                  value.slice(1) +
+                  (users.data ? ` (${counts[value]})` : ""),
+              })),
             ]}
             onChange={(status) =>
               update({ status: status === "all" ? "" : status })
@@ -150,10 +162,11 @@ export default function Users() {
       {error && <p className="page-banner page-banner-error">{error}</p>}
 
       {loading && (
-        <>
-          <TableSkeleton columns={8} rows={6} />
-          <MobileCardSkeleton cards={3} />
-        </>
+        <ListSkeleton
+          headings={HEADINGS}
+          cardLabels={["Mobile", "Role", "Gate", "Designation"]}
+          rows={pageSize}
+        />
       )}
 
       {users.data && roleData.data && (
@@ -162,14 +175,9 @@ export default function Users() {
             <table className="data-table table-auto">
               <thead>
                 <tr>
-                  <th>S. No.</th>
-                  <th>Name</th>
-                  <th>Mobile</th>
-                  <th>Role</th>
-                  <th>Gate</th>
-                  <th>Designation</th>
-                  <th>Status</th>
-                  <th>Action</th>
+                  {HEADINGS.map((heading) => (
+                    <th key={heading}>{heading}</th>
+                  ))}
                 </tr>
               </thead>
               <tbody>

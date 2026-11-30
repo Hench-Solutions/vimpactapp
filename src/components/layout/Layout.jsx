@@ -107,6 +107,26 @@ function signOut() {
   window.location.assign("/login");
 }
 
+/** The frame of the app while it learns which pages this person has. */
+function ShellSkeleton() {
+  return (
+    <div className="app-wrapper">
+      <aside className="sidebar" aria-hidden="true">
+        <div className="sidebar-brand">
+          <img src="/vimpact-logo.png" alt="" className="sidebar-logo" />
+          <span className="sidebar-brand-text">Vimpact App</span>
+        </div>
+      </aside>
+      <div className="main-content">
+        <header className="topnav" />
+        <main className="page-content">
+          <PageSkeleton />
+        </main>
+      </div>
+    </div>
+  );
+}
+
 export default function Layout() {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -138,9 +158,7 @@ export default function Layout() {
             Log out
           </button>
         </div>
-      : <div className="access-state">
-          <PageSkeleton />
-        </div>;
+      : <ShellSkeleton />;
   }
 
   if (access.pages.length === 0) {

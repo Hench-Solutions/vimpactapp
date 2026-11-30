@@ -2,13 +2,8 @@ import { useCallback, useState } from "react";
 
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 
-import {
-  AlertIcon,
-  CheckIcon,
-  CloseIcon,
-  SearchIcon,
-} from "../../components/Icons";
-import { CardSkeleton } from "../../components/LoadingState";
+import { AlertIcon, CheckIcon, SearchIcon } from "../../components/Icons";
+import { Bone } from "../../components/LoadingState";
 import DatePicker from "../../components/ui/DatePicker";
 import {
   fetchGatePass,
@@ -18,6 +13,7 @@ import {
 } from "../../lib/api";
 import { formatDateTime } from "../../lib/format";
 import { invalidate, primeCache, useResource } from "../../lib/useResource";
+import PhotoViewer from "./PhotoViewer";
 
 const OCR_BANNER = {
   ok: {
@@ -91,6 +87,58 @@ const toForm = (record) => ({
   amount: record.amount ?? "",
 });
 
+function PhotoSkeleton() {
+  return (
+    <div className="gpd-viewer" aria-busy="true" aria-label="Loading photos">
+      <div className="gpd-viewer-bar">
+        <Bone width={58} height={30} />
+      </div>
+      <span className="skel skel-stage" aria-hidden="true" />
+    </div>
+  );
+}
+
+function FieldSkeleton({ label }) {
+  return (
+    <div className="gpd-field">
+      <span>{label}</span>
+      <Bone height="var(--control-height)" />
+    </div>
+  );
+}
+
+function DetailSkeleton() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  return (
+    <div className="gpd-page" aria-busy="true" aria-label="Loading">
+      <button
+        type="button"
+        className="btn btn-link gpd-back"
+        onClick={() => navigate(location.state?.from || "/gatepass/all")}
+      >
+        ← Back to list
+      </button>
+      <div className="gpd-layout">
+        <div className="gpd-left">
+          <PhotoSkeleton />
+        </div>
+        <div className="gpd-right">
+          <FieldSkeleton label="Gate Pass No." />
+          <FieldSkeleton label="Guard" />
+          <FieldSkeleton label="Entry Date" />
+          <Bone height="var(--control-height)" />
+          <FieldSkeleton label="Invoice No." />
+          <FieldSkeleton label="Invoice Date" />
+          <FieldSkeleton label="Vendor Name" />
+          <FieldSkeleton label="Amount" />
+          <Bone height="var(--control-height)" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function GatePassDetail() {
   const { gatePassId } = useParams();
   const fetcher = useCallback(() => fetchGatePass(gatePassId), [gatePassId]);
@@ -105,10 +153,7 @@ export default function GatePassDetail() {
           detail={error}
           onRetry={reload}
         />
-      : <div className="gpd-layout">
-          <CardSkeleton lines={4} tall />
-          <CardSkeleton lines={8} />
-        </div>;
+      : <DetailSkeleton />;
   }
   return (
     <GatePassView key={gatePassId} gatePassId={gatePassId} record={data} />
@@ -131,10 +176,8 @@ function GatePassView({ gatePassId, record }) {
   const loadPhotos = photoData.reload;
 
   const [activeIdx, setActiveIdx] = useState(0);
-  const [lightbox, setLightbox] = useState(false);
   const [failedImage, setFailedImage] = useState(null);
   const [imgRetry, setImgRetry] = useState(0);
-  const [failedLightbox, setFailedLightbox] = useState(null);
 
   const [invoice, setInvoice] = useState(() => toForm(record));
   const [ocrStatus, setOcrStatus] = useState(record.ocrStatus || "pending");
@@ -154,14 +197,10 @@ function GatePassView({ gatePassId, record }) {
   // Changes with another picture, a new link or a retry.
   const imageKey = `${activeIdx}|${activePhoto?.url}|${imgRetry}`;
   const imgFailed = failedImage === imageKey;
-  const lightboxFailed = failedLightbox === imageKey;
-  const retryImage = () => setImgRetry((n) => n + 1);
-
-  function photoSrc(url) {
-    if (!url) return "";
-    if (imgRetry === 0) return url;
-    const sep = url.includes("?") ? "&" : "?";
-    return `${url}${sep}_r=${imgRetry}`;
+  // New links, because storage links expire and cannot be altered.
+  function retryImage() {
+    setImgRetry((n) => n + 1);
+    loadPhotos();
   }
 
   async function handleRunOcr() {
@@ -245,7 +284,7 @@ function GatePassView({ gatePassId, record }) {
 
       <div className="gpd-layout">
         <div className="gpd-left">
-          {loading && <CardSkeleton lines={4} tall />}
+          {loading && <PhotoSkeleton />}
 
           {!loading && error && (
             <DocEmptyState
@@ -263,44 +302,37 @@ function GatePassView({ gatePassId, record }) {
           )}
 
           {!loading && !error && photos.length > 0 && (
-            <>
-              <div className="gpd-tabs">
-                {photos.map((p, i) => (
-                  <button
-                    key={p.photoId}
-                    type="button"
-                    className={`gpd-tab ${activeIdx === i ? "active" : ""}`}
-                    onClick={() => setActiveIdx(i)}
-                  >
-                    Pic {i + 1}
-                  </button>
-                ))}
-              </div>
-
-              {imgFailed || !activePhoto?.url ?
-                <DocEmptyState
-                  title="Image unavailable"
-                  detail="This document couldn’t be loaded. Check the link or try again."
-                  onRetry={activePhoto?.url ? retryImage : undefined}
-                />
-              : <button
-                  type="button"
-                  className="gpd-preview"
-                  onClick={() => setLightbox(true)}
-                >
-                  <img
-                    key={`${activePhoto.photoId}-${imgRetry}`}
-                    src={photoSrc(activePhoto.url)}
-                    alt={`Document ${activeIdx + 1}`}
-                    className="gpd-preview-img"
-                    onError={() => setFailedImage(imageKey)}
-                  />
-                  <span className="gpd-preview-hint">
-                    Click to view full size
-                  </span>
-                </button>
+            <PhotoViewer
+              tabs={
+                <div className="gpd-tabs">
+                  {photos.map((p, i) => (
+                    <button
+                      key={p.photoId}
+                      type="button"
+                      className={`gpd-tab ${activeIdx === i ? "active" : ""}`}
+                      aria-pressed={activeIdx === i}
+                      onClick={() => setActiveIdx(i)}
+                    >
+                      Pic {i + 1}
+                    </button>
+                  ))}
+                </div>
               }
-            </>
+              // A fresh link for the same photo keeps the zoom; another photo resets it.
+              pictureKey={`${activePhoto?.photoId}|${imgRetry}`}
+              src={activePhoto?.url}
+              alt={`Document ${activeIdx + 1}`}
+              onError={() => setFailedImage(imageKey)}
+              fallback={
+                imgFailed || !activePhoto?.url ?
+                  <DocEmptyState
+                    title="Image unavailable"
+                    detail="This document couldn’t be loaded. Check the link or try again."
+                    onRetry={retryImage}
+                  />
+                : null
+              }
+            />
           )}
         </div>
 
@@ -338,7 +370,6 @@ function GatePassView({ gatePassId, record }) {
             className="btn btn-secondary btn-block"
             onClick={handleRunOcr}
             disabled={ocrRunning || photos.length === 0}
-            style={{ marginBottom: 8 }}
           >
             {ocrRunning ?
               "Reading document…"
@@ -380,7 +411,7 @@ function GatePassView({ gatePassId, record }) {
               value={invoice.vendorName}
               maxLength={150}
               onChange={(e) => set("vendorName", e.target.value)}
-              placeholder="OCR can't read this reliably. Enter it manually."
+              placeholder="Enter the vendor name"
             />
           </div>
           <div className="gpd-field">
@@ -414,37 +445,6 @@ function GatePassView({ gatePassId, record }) {
           </button>
         </form>
       </div>
-
-      {lightbox && activePhoto && (
-        <div className="gpd-lightbox" onClick={() => setLightbox(false)}>
-          <div
-            className="gpd-lightbox-inner"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {lightboxFailed || imgFailed || !activePhoto.url ?
-              <DocEmptyState
-                title="Image unavailable"
-                detail="Full-size preview couldn’t be loaded."
-                onRetry={retryImage}
-              />
-            : <img
-                key={`lb-${activePhoto.photoId}-${imgRetry}`}
-                src={photoSrc(activePhoto.url)}
-                alt={`Document ${activeIdx + 1} full size`}
-                className="gpd-lightbox-img"
-                onError={() => setFailedLightbox(imageKey)}
-              />
-            }
-          </div>
-          <button
-            className="gpd-lightbox-close"
-            onClick={() => setLightbox(false)}
-            aria-label="Close"
-          >
-            <CloseIcon size={18} />
-          </button>
-        </div>
-      )}
     </div>
   );
 }

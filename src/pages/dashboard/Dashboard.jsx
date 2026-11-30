@@ -1,11 +1,12 @@
 import { Link, useNavigate } from "react-router-dom";
 
-import { CardSkeleton } from "../../components/LoadingState";
 import { useAccess } from "../../lib/access";
 import { fetchDashboard } from "../../lib/api";
 import { formatDate } from "../../lib/format";
 import { useResource } from "../../lib/useResource";
+import DashboardSkeleton from "./DashboardSkeleton";
 import WeekChart from "./WeekChart";
+import YourPages from "./YourPages";
 
 function Stat({ label, value, hint, to, tone }) {
   return (
@@ -14,20 +15,6 @@ function Stat({ label, value, hint, to, tone }) {
       <span className="stat-value">{value}</span>
       <span className="stat-hint">{hint}</span>
     </Link>
-  );
-}
-
-function StatSkeletons() {
-  return (
-    <div className="stat-row" aria-busy="true" aria-label="Loading figures">
-      {[0, 1, 2, 3].map((i) => (
-        <div key={i} className="stat">
-          <span className="skel skel-td short" />
-          <span className="skel skel-td" style={{ width: "40%", height: 26 }} />
-          <span className="skel skel-td" />
-        </div>
-      ))}
-    </div>
   );
 }
 
@@ -83,15 +70,7 @@ export default function Dashboard() {
       )}
 
       {loading && expectsData && (
-        <>
-          <StatSkeletons />
-          {entries && (
-            <div className="dash-columns">
-              <CardSkeleton lines={6} tall />
-              <CardSkeleton lines={6} tall />
-            </div>
-          )}
-        </>
+        <DashboardSkeleton entries={!!entries} users={!!users} />
       )}
 
       {(passes || data?.users) && (
@@ -184,28 +163,7 @@ export default function Dashboard() {
         </div>
       )}
 
-      {shortcuts.length > 0 && (
-        <section aria-labelledby="dash-pages">
-          <h3 id="dash-pages" className="dash-section-title">
-            Your pages
-          </h3>
-          <div className="dash-grid">
-            {shortcuts.map((page) => (
-              <Link
-                key={page.key}
-                to={page.path}
-                className={`dash-card ${page.comingSoon ? "soon" : ""}`}
-              >
-                <span className="dash-card-label">
-                  {page.title}
-                  {page.comingSoon && <em>Soon</em>}
-                </span>
-                <span className="dash-card-hint">{page.description}</span>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
+      {shortcuts.length > 0 && <YourPages pages={shortcuts} />}
     </div>
   );
 }

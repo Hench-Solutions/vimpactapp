@@ -2,10 +2,7 @@ import { useCallback, useEffect } from "react";
 
 import { useLocation, useNavigate } from "react-router-dom";
 
-import {
-  MobileCardSkeleton,
-  TableSkeleton,
-} from "../../components/LoadingState";
+import { ListSkeleton } from "../../components/LoadingState";
 import DatePicker from "../../components/ui/DatePicker";
 import Pagination from "../../components/ui/Pagination";
 import SearchField from "../../components/ui/SearchField";
@@ -18,6 +15,16 @@ import { primeCache, useResource } from "../../lib/useResource";
 const INVOICE_OPTIONS = [
   { value: "", label: "All" },
   { value: "1", label: "Waiting for invoice" },
+];
+
+const HEADINGS = [
+  "S. No.",
+  "Gate Pass No.",
+  "Entry Date",
+  "Guard",
+  "Documents",
+  "Invoice",
+  "Action",
 ];
 
 function InvoiceBadge({ invoiceNo }) {
@@ -138,7 +145,7 @@ export default function AllEntries() {
           onClick={reload}
           disabled={refreshing}
         >
-          {refreshing ? "Refreshing…" : "Refresh"}
+          {refreshing && !loading ? "Refreshing…" : "Refresh"}
         </button>
       </div>
 
@@ -149,10 +156,11 @@ export default function AllEntries() {
       )}
 
       {loading && (
-        <>
-          <TableSkeleton columns={7} rows={8} />
-          <MobileCardSkeleton cards={3} />
-        </>
+        <ListSkeleton
+          headings={HEADINGS}
+          cardLabels={["Documents", "Entry", "Guard"]}
+          rows={pageSize}
+        />
       )}
 
       {data && (
@@ -164,13 +172,9 @@ export default function AllEntries() {
             <table className="data-table table-auto">
               <thead>
                 <tr>
-                  <th>S. No.</th>
-                  <th>Gate Pass No.</th>
-                  <th>Entry Date</th>
-                  <th>Guard</th>
-                  <th>Documents</th>
-                  <th>Invoice</th>
-                  <th>Action</th>
+                  {HEADINGS.map((heading) => (
+                    <th key={heading}>{heading}</th>
+                  ))}
                 </tr>
               </thead>
               <tbody>

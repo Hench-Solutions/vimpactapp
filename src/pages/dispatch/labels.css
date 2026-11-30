@@ -168,7 +168,8 @@
   top: 0;
   z-index: 2;
 }
-/* The fixed columns take 863px; the rest is the item name's. Narrower screens scroll. */
+/* The fixed columns take 863px; the rest is the item name's. With less room the
+   columns tighten, and below 800px each row becomes a card (container rules below). */
 .lbl-table {
   min-width: 1040px;
 }
@@ -334,7 +335,7 @@
 
 @media (max-width: 1000px) {
   .lbl-top {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .lbl-stats {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -343,6 +344,168 @@
 @media (max-width: 600px) {
   .lbl-stats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .lbl-settings {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* The preview is a real 100mm label; shrink it on screen to fit a phone. */
+@media screen and (max-width: 600px) {
+  .lbl-tools-bar {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .lbl-tools-toggle {
+    flex-basis: 100%;
+  }
+  .lbl-tools-title {
+    white-space: normal;
+    text-align: left;
+  }
+  /* The row's name is already shown on the preview below. */
+  .lbl-tools-current {
+    display: none;
+  }
+  .lbl-top .lbl-card {
+    padding: 14px;
+  }
+  .lbl-preview {
+    padding: 8px;
+  }
+  .lbl-preview .lbl {
+    zoom: 0.74;
+  }
+}
+@media screen and (max-width: 360px) {
+  .lbl-preview .lbl {
+    zoom: 0.62;
+  }
+}
+
+/* Too narrow for the table: one card per row, so box numbers stay in view. */
+.lbl-table-wrap {
+  container-type: inline-size;
+}
+@container (min-width: 800px) and (max-width: 1039px) {
+  .lbl-table {
+    min-width: 0;
+  }
+  .lbl-table th,
+  .lbl-table td {
+    padding-left: 7px;
+    padding-right: 7px;
+  }
+  .lbl-table th {
+    white-space: normal;
+  }
+  .lbl-table .col-bill {
+    width: 140px;
+  }
+  .lbl-table .col-bill .mono {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .lbl-table .col-fsn {
+    width: 112px;
+    overflow-wrap: anywhere;
+  }
+  .lbl-table .col-po {
+    width: 168px;
+    overflow-wrap: anywhere;
+  }
+  .lbl-table .col-range {
+    width: 144px;
+  }
+  .lbl-table .lbl-range input {
+    width: 50px;
+  }
+}
+@container (max-width: 799px) {
+  .lbl-table,
+  .lbl-table thead,
+  .lbl-table tbody,
+  .lbl-table tr {
+    display: block;
+    min-width: 0;
+  }
+  .lbl-table thead th {
+    display: none;
+  }
+  .lbl-table thead th.col-check {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: auto;
+    padding: 12px 14px;
+    text-align: left;
+    position: static;
+  }
+  .lbl-table thead th.col-check::after {
+    content: "Select all";
+  }
+  .lbl-table tbody tr {
+    display: grid;
+    grid-template-columns: 28px repeat(2, minmax(0, 1fr));
+    gap: 10px 12px;
+    padding: 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  .lbl-table tbody td {
+    display: block;
+    grid-column: 2 / -1;
+    width: auto;
+    padding: 0;
+    border: 0;
+    overflow-wrap: anywhere;
+  }
+  .lbl-table .col-check input {
+    width: 24px;
+    height: 24px;
+  }
+  /* Outweighs the table layout's fixed column widths. */
+  .lbl-table tbody tr > td:not(.col-check) {
+    width: auto;
+  }
+  .lbl-table tbody td.col-check {
+    grid-column: 1;
+    grid-row: 1 / span 6;
+  }
+  .lbl-table tbody td.table-empty {
+    grid-column: 1 / -1;
+  }
+  .lbl-table tbody td.col-fsn::before,
+  .lbl-table tbody td.col-po::before,
+  .lbl-table tbody td.col-boxes::before,
+  .lbl-table tbody td.col-range::before {
+    display: block;
+    margin-bottom: 2px;
+    font-family: "Manrope", sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ink-faint);
+  }
+  .lbl-table tbody td.col-fsn::before {
+    content: "Sku code (FSN)";
+  }
+  .lbl-table tbody td.col-po::before {
+    content: "PO / docket / transporter";
+  }
+  .lbl-table tbody td.col-boxes::before {
+    content: "Boxes";
+  }
+  .lbl-table tbody td.col-range::before {
+    content: "Print box no.";
+  }
+}
+/* With a little more room, the details sit two to a line. */
+@container (min-width: 520px) and (max-width: 799px) {
+  .lbl-table tbody td.col-fsn,
+  .lbl-table tbody td.col-boxes {
+    grid-column: 2;
+  }
+  .lbl-table tbody td.col-po,
+  .lbl-table tbody td.col-range {
+    grid-column: 3;
   }
 }
 

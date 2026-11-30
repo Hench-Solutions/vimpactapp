@@ -8,7 +8,6 @@ const passes = (n) => `${n} gate ${n === 1 ? "pass" : "passes"}`;
 /** One series: gate passes per day. Each bar opens that day's list. */
 export default function WeekChart({ days, onSelect }) {
   const max = Math.max(1, ...days.map((d) => d.count));
-  const busiest = days.findIndex((d) => d.count === max);
 
   return (
     <ol className="week-chart">
@@ -27,8 +26,7 @@ export default function WeekChart({ days, onSelect }) {
                 {text}
               </span>
               <span className="week-plot" aria-hidden="true">
-                {/* Only the busiest day and today are labelled. */}
-                {(isToday || i === busiest) && day.count > 0 && (
+                {day.count > 0 && (
                   <span className="week-value">{day.count}</span>
                 )}
                 <span
