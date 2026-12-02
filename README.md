@@ -1,6 +1,6 @@
 # Vimpact App
 
-Office web app for Vimpact Care. Requires Node.js 22.22.1+ and Bun.
+Office web app for Vimpact Care.
 
 ```bash
 bun install
