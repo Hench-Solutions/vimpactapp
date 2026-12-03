@@ -5,7 +5,16 @@ import { isDirectLink, menuFrom } from "../../lib/access";
 import { fetchPages, fetchRoles, saveRole } from "../../lib/api";
 import { invalidate, useResource } from "../../lib/useResource";
 
-const NEW_ROLE = { key: null, name: "", appType: "office", pageKeys: [] };
+/** Built-in roles: Super Admin always has every page; only Admin may hold Admin-only pages. */
+const SUPER_ADMIN_ROLE = "SuperAdmin";
+const ADMIN_ROLE = "Admin";
+const NEW_ROLE = {
+  key: null,
+  name: "",
+  appType: "office",
+  pageKeys: [],
+  canEditPages: true,
+};
 
 function roleNote(role) {
   if (role.appType !== "office") return "Guard app";
@@ -130,10 +139,12 @@ export default function Roles() {
       : <RolesSkeleton />;
   }
 
-  const isAdmin = draft.isSystem && draft.appType === "office";
-  const locked = !!draft.isSystem;
+  // The page list holds only pages this person has; the API keeps the others.
+  const isSuperAdmin = draft.key === SUPER_ADMIN_ROLE;
+  const isAdmin = draft.key === ADMIN_ROLE;
+  const locked = !draft.canEditPages;
   const has = (page) =>
-    isAdmin ||
+    isSuperAdmin ||
     (draft.appType === "office" && draft.pageKeys.includes(page.key));
   const preview = menuFrom(pages.filter(has));
 
@@ -178,14 +189,19 @@ export default function Roles() {
             type="text"
             value={draft.name}
             maxLength={50}
-            disabled={locked}
+            disabled={locked || draft.isSystem}
             onChange={(e) => setDraft({ ...draft, name: e.target.value })}
           />
         </label>
 
-        {isAdmin && (
+        {isSuperAdmin && (
           <p className="roles-note">
-            Admin always has every page, so it can’t be changed.
+            Super Admin always has every page, so it can’t be changed.
+          </p>
+        )}
+        {isAdmin && locked && (
+          <p className="roles-note">
+            Only a Super Admin can change the Admin role’s pages.
           </p>
         )}
         {draft.appType !== "office" && (
@@ -203,12 +219,14 @@ export default function Roles() {
                   <input
                     type="checkbox"
                     checked={has(page)}
-                    disabled={locked || page.adminOnly}
+                    disabled={locked || (page.adminOnly && !isAdmin)}
                     onChange={() => toggle(page.key)}
                   />
                   <span>{page.title}</span>
                   {page.comingSoon && <small>Coming soon</small>}
-                  {page.adminOnly && !isAdmin && <small>Admin only</small>}
+                  {page.adminOnly && !isAdmin && !isSuperAdmin && (
+                    <small>Admin only</small>
+                  )}
                 </label>
               ))}
             </fieldset>
@@ -228,6 +246,7 @@ export default function Roles() {
         {!locked && (
           <div className="tag-modal-actions">
             {draft.key &&
+              !draft.isSystem &&
               (confirmDelete ?
                 <button
                   type="button"

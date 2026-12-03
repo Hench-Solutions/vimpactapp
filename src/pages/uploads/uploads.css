@@ -1,0 +1,173 @@
+/* Data Uploads: the drop area, one upload's summary, and its wide row table. */
+.upl-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 18px;
+  padding: 18px;
+  background: var(--card);
+  border: 2px dashed var(--line);
+  border-radius: var(--surface-radius);
+}
+.upl-panel.drag {
+  border-color: var(--brand-green);
+  background: var(--brand-green-soft);
+}
+.upl-type {
+  flex: 0 1 280px;
+  min-width: min(100%, 220px);
+}
+.upl-type .control-select {
+  width: 100%;
+}
+.upl-hint {
+  flex: 1 1 260px;
+  margin: 0 0 10px;
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+.upl-panel-error {
+  flex-basis: 100%;
+}
+.upl-name {
+  overflow-wrap: anywhere;
+}
+.upl-history .upl-name {
+  min-width: 140px;
+  white-space: normal;
+}
+/* A long file name must not squeeze the status on a phone card. */
+.upl-card .mobile-card-top {
+  flex-wrap: wrap;
+}
+.upl-card .status-badge {
+  flex: none;
+  max-width: none;
+  margin-left: auto;
+}
+/* Beside the sidebar there is no room for eight columns: cards, two to a row. */
+@media (min-width: 861px) and (max-width: 1100px) {
+  .upl-list .table-desktop {
+    display: none;
+  }
+  .upl-list .mobile-card-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-bottom: 12px;
+  }
+}
+.upl-sub {
+  display: block;
+  color: var(--ink-faint);
+  font-size: 12px;
+}
+
+.upl-back {
+  align-self: flex-start;
+}
+.upl-summary {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--surface-radius);
+  box-shadow: var(--shadow);
+}
+.upl-summary-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+.upl-summary-head h2 {
+  margin: 0;
+  min-width: 0;
+  font-size: 17px;
+}
+.upl-summary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+.upl-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
+  gap: 12px 18px;
+  margin: 0;
+}
+.upl-facts dt {
+  color: var(--ink-faint);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.upl-facts dd {
+  margin: 2px 0 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.upl-reason p {
+  margin: 6px 0 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.upl-waiting {
+  background: var(--paper-sunk);
+}
+
+/* The table keeps the file's columns, so it scrolls inside its own box. */
+.upl-rows-wrap {
+  overflow: auto;
+  max-height: 70vh;
+}
+.upl-rows-wrap:focus-visible {
+  outline: 2px solid var(--focus-color);
+  outline-offset: 2px;
+}
+/* Shared tables share the width equally; here each column fits its content. */
+.data-table.upl-rows {
+  table-layout: auto;
+  width: max-content;
+  min-width: 100%;
+}
+.upl-rows th,
+.upl-rows td {
+  white-space: nowrap;
+}
+.upl-rows th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+/* A cell cannot be given a maximum width, so long text sits in a block. */
+.upl-long {
+  width: max-content;
+  max-width: 340px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+/* A row a later upload replaced: kept for the record, read as history. */
+.upl-replaced td {
+  color: var(--ink-soft);
+}
+.upl-replaced-by {
+  font-size: 12px;
+  white-space: nowrap;
+}
+.data-table.upl-rows .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 600px) {
+  .upl-panel > .btn {
+    width: 100%;
+  }
+  .upl-type {
+    flex-basis: 100%;
+  }
+  .upl-summary-actions {
+    width: 100%;
+    margin-left: 0;
+  }
+}

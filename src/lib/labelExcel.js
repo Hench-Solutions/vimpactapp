@@ -36,7 +36,7 @@ const clean = (s) =>
     .toLowerCase();
 
 /** Error for a file that isn't the expected BUSY export; details lists what differs. */
-export class LabelFileError extends Error {
+class LabelFileError extends Error {
   constructor(message, details = []) {
     super(message);
     this.details = details;

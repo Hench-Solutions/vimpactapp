@@ -4,6 +4,8 @@ import { PageSkeleton } from "../components/LoadingState";
 import Dashboard from "../pages/dashboard/Dashboard";
 import AllEntries from "../pages/gatepass/AllEntries";
 import GatePassDetail from "../pages/gatepass/Detail";
+import UploadDetail from "../pages/uploads/UploadDetail";
+import Uploads from "../pages/uploads/Uploads";
 import Roles from "../pages/users/Roles";
 import Users from "../pages/users/Users";
 
@@ -20,6 +22,7 @@ export const SCREENS = {
   "gatepass.entries": <AllEntries />,
   "users.list": <Users />,
   "users.roles": <Roles />,
+  "data.uploads": <Uploads />,
   "dispatch.labels": (
     <Suspense fallback={<PageSkeleton />}>
       <LabelPrinting />
@@ -29,6 +32,13 @@ export const SCREENS = {
 
 /** Extra routes that belong to a page. */
 export const SUB_SCREENS = {
+  "data.uploads": [
+    {
+      path: "/data-uploads/:dumpId",
+      title: "Details",
+      element: <UploadDetail />,
+    },
+  ],
   "gatepass.entries": [
     {
       path: "/gatepass/detail/:gatePassId",

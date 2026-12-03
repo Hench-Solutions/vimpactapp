@@ -1,0 +1,271 @@
+import { useCallback, useEffect } from "react";
+
+import { useLocation, useNavigate } from "react-router-dom";
+
+import { ListSkeleton } from "../../components/LoadingState";
+import ActionMenu from "../../components/ui/ActionMenu";
+import DatePicker from "../../components/ui/DatePicker";
+import Pagination from "../../components/ui/Pagination";
+import SearchField from "../../components/ui/SearchField";
+import Select from "../../components/ui/Select";
+import { fetchUploads, fetchUploadTypes } from "../../lib/api";
+import { formatDateTime } from "../../lib/format";
+import { useListParams } from "../../lib/useListParams";
+import { useResource } from "../../lib/useResource";
+import StatusBadge from "./StatusBadge";
+import { isPending, pendingKey, period } from "./uploadFormat";
+import UploadPanel from "./UploadPanel";
+import { usePolling } from "./usePolling";
+import { useUploadActions } from "./useUploadActions";
+
+import "./uploads.css";
+
+const HEADINGS = [
+  "#",
+  "File",
+  "Type",
+  "Rows",
+  "Dates in file",
+  "Uploaded",
+  "Status",
+  "Action",
+];
+
+export default function Uploads() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { page, pageSize, get, update } = useListParams();
+  const filters = {
+    page,
+    pageSize,
+    type: get("type"),
+    search: get("search"),
+    from: get("from"),
+    to: get("to"),
+  };
+  const key = `uploads:${JSON.stringify(filters)}`;
+  const fetcher = useCallback(
+    () => fetchUploads(JSON.parse(key.slice("uploads:".length))),
+    [key],
+  );
+  const { data, error, loading, refreshing, reload } = useResource(
+    key,
+    fetcher,
+    { keepPrevious: true },
+  );
+  const types = useResource("file-types", fetchUploadTypes);
+  const actions = useUploadActions();
+
+  const rows = data?.items ?? [];
+  usePolling(pendingKey(rows), refreshing, reload);
+
+  // Deleting the last row of the last page leaves it empty.
+  const lastPage = data ? Math.ceil(data.total / data.pageSize) : 0;
+  const pastEnd = data?.page === page && lastPage > 0 && page > lastPage;
+  useEffect(() => {
+    if (pastEnd) update({ page: lastPage });
+  }, [pastEnd, lastPage, update]);
+
+  const filtered = !!(
+    filters.type ||
+    filters.search ||
+    filters.from ||
+    filters.to
+  );
+  const emptyText =
+    filtered ?
+      "No uploads match these filters."
+    : "Nothing has been uploaded yet.";
+
+  const buttons = (row) => (
+    <div className="row-actions">
+      <button
+        type="button"
+        className="btn btn-secondary btn-sm"
+        onClick={() =>
+          navigate(`/data-uploads/${row.dumpId}`, {
+            state: { from: location.pathname + location.search },
+          })
+        }
+        aria-label={`View upload ${row.dumpId}`}
+      >
+        View
+      </button>
+      {actions.itemsFor(row).length > 0 && (
+        <ActionMenu
+          label={`More actions for upload ${row.dumpId}`}
+          items={actions.itemsFor(row)}
+        />
+      )}
+    </div>
+  );
+
+  return (
+    <div className="table-page">
+      <UploadPanel
+        types={types.data ?? []}
+        // A new upload is first on page 1, which a filter might hide.
+        onStarted={() =>
+          update({ type: "", search: "", from: "", to: "", page: 1 })
+        }
+      />
+
+      <div className="table-toolbar">
+        <SearchField
+          label="Search"
+          placeholder="File name or person"
+          value={filters.search}
+          onChange={(search) => update({ search })}
+        />
+        <div className="toolbar-field">
+          <span>Type</span>
+          <Select
+            label="Type"
+            value={filters.type}
+            options={[
+              { value: "", label: "All" },
+              ...(types.data ?? [])
+                .filter((t) => t.available)
+                .map((t) => ({ value: t.key, label: t.label })),
+            ]}
+            onChange={(type) => update({ type })}
+          />
+        </div>
+        <div className="toolbar-field">
+          <span>Uploaded from</span>
+          <DatePicker
+            label="Uploaded from"
+            value={filters.from}
+            max={filters.to || undefined}
+            onChange={(from) => update({ from })}
+          />
+        </div>
+        <div className="toolbar-field">
+          <span>Uploaded to</span>
+          <DatePicker
+            label="Uploaded to"
+            value={filters.to}
+            min={filters.from || undefined}
+            onChange={(to) => update({ to })}
+          />
+        </div>
+        {filtered && (
+          <button
+            type="button"
+            className="btn btn-link"
+            onClick={() => update({ type: "", search: "", from: "", to: "" })}
+          >
+            Clear filters
+          </button>
+        )}
+      </div>
+
+      {[error, types.error, actions.error].filter(Boolean).map((message) => (
+        <p key={message} className="page-banner page-banner-error" role="alert">
+          {message}
+        </p>
+      ))}
+
+      {loading && (
+        <div className="upl-list">
+          <ListSkeleton
+            headings={HEADINGS}
+            cardLabels={["Type", "Rows", "Dates in file", "Uploaded"]}
+            rows={pageSize}
+          />
+        </div>
+      )}
+
+      {data && (
+        // Dimmed while new filters load, but not for the quiet status checks.
+        <div
+          className={`upl-list ${refreshing && !rows.some(isPending) ? "is-refreshing" : ""}`}
+          aria-busy={refreshing}
+        >
+          <div className="table-wrap table-desktop table-scroll">
+            <table className="data-table table-auto upl-history">
+              <thead>
+                <tr>
+                  {HEADINGS.map((heading) => (
+                    <th key={heading}>{heading}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {rows.length === 0 && (
+                  <tr>
+                    <td colSpan={HEADINGS.length} className="table-empty">
+                      {emptyText}
+                    </td>
+                  </tr>
+                )}
+                {rows.map((row) => (
+                  <tr key={row.dumpId}>
+                    <td>{row.dumpId}</td>
+                    <td className="upl-name">{row.fileName}</td>
+                    <td>{row.typeLabel}</td>
+                    <td>{row.rowCount ?? "—"}</td>
+                    <td>{period(row)}</td>
+                    <td>
+                      {row.uploadedBy}
+                      <span className="upl-sub">
+                        {formatDateTime(row.uploadedAt)}
+                      </span>
+                    </td>
+                    <td>
+                      <StatusBadge status={row.status} />
+                    </td>
+                    <td>{buttons(row)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="mobile-card-list">
+            {rows.length === 0 && <p className="table-empty">{emptyText}</p>}
+            {rows.map((row) => (
+              <article className="mobile-card upl-card" key={row.dumpId}>
+                <div className="mobile-card-top">
+                  <span className="mobile-card-index">#{row.dumpId}</span>
+                  <strong className="mobile-card-id">{row.fileName}</strong>
+                  <StatusBadge status={row.status} />
+                </div>
+                <dl className="mobile-card-meta">
+                  <div>
+                    <dt>Type</dt>
+                    <dd>{row.typeLabel}</dd>
+                  </div>
+                  <div>
+                    <dt>Rows</dt>
+                    <dd>{row.rowCount ?? "—"}</dd>
+                  </div>
+                  <div>
+                    <dt>Dates in file</dt>
+                    <dd>{period(row)}</dd>
+                  </div>
+                  <div>
+                    <dt>Uploaded</dt>
+                    <dd>
+                      {row.uploadedBy}, {formatDateTime(row.uploadedAt)}
+                    </dd>
+                  </div>
+                </dl>
+                {buttons(row)}
+              </article>
+            ))}
+          </div>
+
+          <Pagination
+            page={data.page}
+            pageSize={data.pageSize}
+            total={data.total}
+            onPage={(next) => update({ page: next })}
+            onPageSize={(size) => update({ size })}
+          />
+        </div>
+      )}
+      {actions.modal}
+    </div>
+  );
+}

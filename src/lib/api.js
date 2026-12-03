@@ -119,7 +119,7 @@ export async function loginUser(username, password) {
 }
 
 /** Server paths are "/gatepass/{no}/{file}"; absolute URLs pass through. */
-export function resolvePhotoUrl(relativePath) {
+function resolvePhotoUrl(relativePath) {
   if (!relativePath) return null;
   if (/^https?:\/\//i.test(relativePath)) return relativePath;
   const base = API_BASE.replace(/\/+$/, "");
@@ -163,4 +163,79 @@ export async function saveGatePassInvoice(gatePassId, fields) {
     GatePassId: gatePassId,
     ...fields,
   });
+}
+
+export async function fetchUploadTypes() {
+  return unwrap(await send("/v1/Dump/types"));
+}
+
+/** One page of upload history: { items, total, page, pageSize }. */
+export async function fetchUploads(filters) {
+  const query = new URLSearchParams(
+    Object.entries({ ...filters, tz: timeZoneOffset() }).filter(
+      ([, value]) => value !== "" && value != null,
+    ),
+  );
+  return unwrap(await send(`/v1/Dump/list?${query}`));
+}
+
+export async function fetchUpload(dumpId) {
+  return unwrap(await send(`/v1/Dump/${encodeURIComponent(dumpId)}`));
+}
+
+export async function fetchUploadRows(dumpId, filters) {
+  const query = new URLSearchParams(
+    Object.entries(filters).filter(([, value]) => value !== ""),
+  );
+  return unwrap(
+    await send(`/v1/Dump/${encodeURIComponent(dumpId)}/rows?${query}`),
+  );
+}
+
+export async function fetchUploadFileLink(dumpId) {
+  return unwrap(await send(`/v1/Dump/${encodeURIComponent(dumpId)}/file`));
+}
+
+export async function retryUpload(dumpId) {
+  return postJson("/v1/Dump", { Mode: "Retry", DumpId: dumpId });
+}
+
+export async function deleteUpload(dumpId) {
+  return postJson("/v1/Dump", { Mode: "Delete", DumpId: dumpId });
+}
+
+/** Removes your own entry for a file that never reached storage. */
+async function cancelUpload(dumpId) {
+  return postJson("/v1/Dump", { Mode: "Cancel", DumpId: dumpId });
+}
+
+/**
+ * Sends a data file straight to storage, then asks the server to check and save
+ * it. Resolves once that work has started. onCreated runs when it is listed.
+ */
+export async function uploadDataFile(typeKey, file, onCreated) {
+  const { dumpId, uploadUrl, contentType } = await postJson("/v1/Dump", {
+    Mode: "Initiate",
+    TypeKey: typeKey,
+    FileName: file.name,
+    Size: file.size,
+  });
+  onCreated?.();
+  try {
+    // Plain fetch: storage must not receive our login, and the type must match.
+    const stored = await fetch(uploadUrl, {
+      method: "PUT",
+      headers: { "Content-Type": contentType },
+      body: file,
+    });
+    if (!stored.ok) throw new Error("storage refused");
+  } catch {
+    // Nothing arrived, so do not leave an empty entry in the history.
+    await cancelUpload(dumpId).catch(() => {});
+    throw new Error(
+      "The file could not be sent to storage. Check your connection and try again.",
+    );
+  }
+  await postJson("/v1/Dump", { Mode: "Complete", DumpId: dumpId });
+  return dumpId;
 }

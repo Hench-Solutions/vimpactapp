@@ -101,14 +101,6 @@ export function AlertIcon(props) {
   );
 }
 
-export function CloseIcon(props) {
-  return (
-    <Icon {...props}>
-      <path d="M6 6l12 12M18 6L6 18" {...stroke} />
-    </Icon>
-  );
-}
-
 export function LogoutIcon(props) {
   return (
     <Icon {...props}>
