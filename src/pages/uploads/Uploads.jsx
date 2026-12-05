@@ -1,6 +1,6 @@
 import { useCallback, useEffect } from "react";
 
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { ListSkeleton } from "../../components/LoadingState";
 import ActionMenu from "../../components/ui/ActionMenu";
@@ -158,6 +158,12 @@ export default function Uploads() {
             Clear filters
           </button>
         )}
+        <Link
+          to="/data-uploads/records"
+          className="btn btn-secondary upl-records-link"
+        >
+          Search records
+        </Link>
       </div>
 
       {[error, types.error, actions.error].filter(Boolean).map((message) => (

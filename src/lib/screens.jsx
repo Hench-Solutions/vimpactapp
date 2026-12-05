@@ -4,6 +4,7 @@ import { PageSkeleton } from "../components/LoadingState";
 import Dashboard from "../pages/dashboard/Dashboard";
 import AllEntries from "../pages/gatepass/AllEntries";
 import GatePassDetail from "../pages/gatepass/Detail";
+import Records from "../pages/uploads/Records";
 import UploadDetail from "../pages/uploads/UploadDetail";
 import Uploads from "../pages/uploads/Uploads";
 import Roles from "../pages/users/Roles";
@@ -33,6 +34,12 @@ export const SCREENS = {
 /** Extra routes that belong to a page. */
 export const SUB_SCREENS = {
   "data.uploads": [
+    // Before the upload route, so its title is found first.
+    {
+      path: "/data-uploads/records",
+      title: "Search records",
+      element: <Records />,
+    },
     {
       path: "/data-uploads/:dumpId",
       title: "Details",

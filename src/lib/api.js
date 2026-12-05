@@ -192,6 +192,16 @@ export async function fetchUploadRows(dumpId, filters) {
   );
 }
 
+/** One document's current records across all uploads: { columns, grouped, items, total, page, pageSize }. */
+export async function fetchRecords(filters) {
+  const query = new URLSearchParams(
+    Object.entries(filters).filter(
+      ([, value]) => value !== "" && value != null,
+    ),
+  );
+  return unwrap(await send(`/v1/Dump/records?${query}`));
+}
+
 export async function fetchUploadFileLink(dumpId) {
   return unwrap(await send(`/v1/Dump/${encodeURIComponent(dumpId)}/file`));
 }
@@ -209,6 +219,18 @@ async function cancelUpload(dumpId) {
   return postJson("/v1/Dump", { Mode: "Cancel", DumpId: dumpId });
 }
 
+/** The file's SHA-256 as hex, or undefined where the browser cannot work it out. */
+async function fingerprint(file) {
+  if (!globalThis.crypto?.subtle) return undefined; // only on https or localhost
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    await file.arrayBuffer(),
+  );
+  return Array.from(new Uint8Array(digest), (b) =>
+    b.toString(16).padStart(2, "0"),
+  ).join("");
+}
+
 /**
  * Sends a data file straight to storage, then asks the server to check and save
  * it. Resolves once that work has started. onCreated runs when it is listed.
@@ -219,6 +241,8 @@ export async function uploadDataFile(typeKey, file, onCreated) {
     TypeKey: typeKey,
     FileName: file.name,
     Size: file.size,
+    // Lets the API refuse a file it already has before it is sent.
+    FileHash: await fingerprint(file),
   });
   onCreated?.();
   try {

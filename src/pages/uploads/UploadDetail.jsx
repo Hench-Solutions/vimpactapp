@@ -105,7 +105,12 @@ export default function UploadDetail() {
             <dl className="upl-facts">
               <Fact label="Upload">#{data.dumpId}</Fact>
               <Fact label="Type">{data.typeLabel}</Fact>
-              <Fact label="Rows">{data.rowCount ?? "—"}</Fact>
+              {data.invoiceCount != null && (
+                <Fact label="Invoices">{data.invoiceCount}</Fact>
+              )}
+              <Fact label={data.invoiceCount != null ? "Item lines" : "Rows"}>
+                {data.rowCount ?? "—"}
+              </Fact>
               {data.replacedOlder > 0 && (
                 <Fact label="Replaced older rows">{data.replacedOlder}</Fact>
               )}
@@ -158,7 +163,11 @@ export default function UploadDetail() {
             </p>
           )}
           {data.status === "completed" && (
-            <UploadRows dumpId={data.dumpId} columns={data.columns} />
+            <UploadRows
+              dumpId={data.dumpId}
+              columns={data.columns}
+              grouped={data.grouped}
+            />
           )}
         </>
       )}

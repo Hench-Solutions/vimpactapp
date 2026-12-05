@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 
 import Select from "../../components/ui/Select";
 import { uploadDataFile } from "../../lib/api";
+import { checkFileHeadings } from "./headingCheck";
 import { fileProblem } from "./uploadFormat";
 import { refreshUploads } from "./useUploadActions";
 
@@ -10,6 +11,7 @@ export default function UploadPanel({ types, onStarted }) {
   const [typeKey, setTypeKey] = useState("");
   const [sending, setSending] = useState("");
   const [error, setError] = useState("");
+  const [sent, setSent] = useState("");
   const [dragOver, setDragOver] = useState(false);
   const inputRef = useRef(null);
   const type = types.find((t) => t.key === typeKey);
@@ -19,16 +21,27 @@ export default function UploadPanel({ types, onStarted }) {
     if (!file || !ready) return;
     const problem = fileProblem(file);
     setError(problem);
+    setSent("");
     if (problem) return;
     setSending(file.name);
     try {
-      await uploadDataFile(typeKey, file, refreshUploads);
-      onStarted();
+      // A file with the wrong headings is refused here, before it is sent.
+      const headings = await checkFileHeadings(file, type, types);
+      if (headings) {
+        setError([headings.message, ...(headings.details ?? [])].join("\n"));
+        return;
+      }
+      try {
+        await uploadDataFile(typeKey, file, refreshUploads);
+        setSent(file.name);
+        onStarted();
+      } finally {
+        refreshUploads(); // its status, or its removal if sending failed
+      }
     } catch (err) {
       setError(err.message);
     } finally {
       setSending("");
-      refreshUploads();
     }
   }
 
@@ -71,12 +84,13 @@ export default function UploadPanel({ types, onStarted }) {
           onChange={(next) => {
             setTypeKey(next);
             setError("");
+            setSent("");
           }}
         />
       </div>
       <p className="upl-hint">
         {sending ?
-          `Sending ${sending}. Keep this tab open until it is processing.`
+          `Checking and sending ${sending}. Keep this tab open until it is processing.`
         : !type ?
           "Choose what you are uploading, then choose or drop the Excel file."
         : !type.available ?
@@ -103,6 +117,12 @@ export default function UploadPanel({ types, onStarted }) {
       >
         {sending ? "Uploading…" : "Choose Excel file"}
       </button>
+      {sent && (
+        <p className="page-banner upl-sent" role="status">
+          {sent} was sent. It is being checked and saved; its status is shown
+          below.
+        </p>
+      )}
       {error && (
         <p
           className="page-banner page-banner-error upl-panel-error"
