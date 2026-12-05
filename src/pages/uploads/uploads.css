@@ -223,3 +223,36 @@
 .upl-list .mobile-card-list > .table-empty {
   grid-column: 1 / -1;
 }
+
+/* A failed upload's reason under its name: two lines, the rest on its page. */
+.upl-fail-reason {
+  display: -webkit-box;
+  margin-top: 4px;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--crit);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+/* Searching all documents: one block per document, its total beside its name. */
+.upl-docs {
+  display: grid;
+  gap: 18px;
+}
+.upl-doc {
+  display: grid;
+  gap: 8px;
+}
+.upl-doc-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+.upl-doc-head h2 {
+  margin: 0;
+  font-size: 16px;
+}

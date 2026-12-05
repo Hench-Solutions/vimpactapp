@@ -14,12 +14,48 @@ import RowsTable, { RowsSkeleton } from "./RowsTable";
 
 import "./uploads.css";
 
-/** Invoices first: they are what people look up most. */
-const DEFAULT_TYPE = "invoice";
+/** Searching every document at once is the default. */
+const ALL = "all";
+const isGrouped = (type) =>
+  type?.columns.some((c) => c.name === "ItemCount") ?? false;
+
+/** One document's part of an all-documents search: its total and first rows. */
+function DocumentResults({ doc, onOpen, onShowAll }) {
+  return (
+    <section className="upl-doc" aria-label={`${doc.label} results`}>
+      <div className="upl-doc-head">
+        <h2>{doc.label}</h2>
+        <span className="upl-sub">
+          {doc.total === 0 ? "Nothing found" : `${doc.total} found`}
+        </span>
+        {doc.total > doc.items.length && (
+          <button
+            type="button"
+            className="btn btn-link"
+            onClick={() => onShowAll(doc.key)}
+          >
+            Show all {doc.total}
+          </button>
+        )}
+      </div>
+      {doc.total > 0 && (
+        <RowsTable
+          columns={doc.columns}
+          items={doc.items}
+          grouped={doc.grouped}
+          showUpload
+          onOpen={(row) => onOpen(row, doc.columns)}
+          label={`${doc.label} results`}
+        />
+      )}
+    </section>
+  );
+}
 
 /**
- * Search one document's current records across every upload: replaced rows and
- * deleted uploads are left out. Invoices show one row each, items in a popup.
+ * Search current records across every upload, in all documents at once or in
+ * one: replaced rows and deleted uploads are left out. Invoices show one row
+ * each, their items in a popup.
  */
 export default function Records() {
   const [invoice, setInvoice] = useState(null);
@@ -28,11 +64,10 @@ export default function Records() {
   const available = (types.data ?? []).filter((t) => t.available);
   const typeKey =
     available.find((t) => t.key === get("type"))?.key ??
-    available.find((t) => t.key === DEFAULT_TYPE)?.key ??
-    available[0]?.key ??
-    "";
+    (types.data ? ALL : "");
+  const all = typeKey === ALL;
   const type = available.find((t) => t.key === typeKey);
-  const grouped = type?.columns.some((c) => c.name === "ItemCount") ?? false;
+  const grouped = isGrouped(type);
   const filters = {
     type: typeKey,
     search: get("search"),
@@ -52,7 +87,7 @@ export default function Records() {
   });
 
   // A saved link can ask for a page past the last one.
-  const lastPage = data ? Math.ceil(data.total / data.pageSize) : 0;
+  const lastPage = data?.pageSize ? Math.ceil(data.total / data.pageSize) : 0;
   const pastEnd = data?.page === page && lastPage > 0 && page > lastPage;
   useEffect(() => {
     if (pastEnd) update({ page: lastPage });
@@ -71,14 +106,18 @@ export default function Records() {
           <Select
             label="Document"
             value={typeKey}
-            options={available.map((t) => ({ value: t.key, label: t.label }))}
+            options={[
+              { value: ALL, label: "All documents" },
+              ...available.map((t) => ({ value: t.key, label: t.label })),
+            ]}
             onChange={(next) => update({ type: next })}
           />
         </div>
         <SearchField
           label="Search"
           placeholder={
-            grouped ?
+            all ? "Invoice no, IRN, check no, reference or name"
+            : grouped ?
               "Bill no, PO, docket, SKU or party"
             : "Numbers, references or names"
           }
@@ -119,15 +158,43 @@ export default function Records() {
           {message}
         </p>
       ))}
-      {(loading || types.loading) && (
-        <RowsSkeleton
-          columns={type?.columns ?? []}
-          rows={pageSize}
-          grouped={grouped}
-          showUpload
-        />
+      {(loading || types.loading) &&
+        (all || !types.data ?
+          available.map((t) => (
+            <section key={t.key} className="upl-doc" aria-busy="true">
+              <div className="upl-doc-head">
+                <h2>{t.label}</h2>
+              </div>
+              <RowsSkeleton
+                columns={t.columns}
+                rows={3}
+                grouped={isGrouped(t)}
+                showUpload
+              />
+            </section>
+          ))
+        : <RowsSkeleton
+            columns={type?.columns ?? []}
+            rows={pageSize}
+            grouped={grouped}
+            showUpload
+          />)}
+      {data?.documents && (
+        <div
+          className={`upl-docs ${refreshing ? "is-refreshing" : ""}`}
+          aria-busy={refreshing}
+        >
+          {data.documents.map((doc) => (
+            <DocumentResults
+              key={doc.key}
+              doc={doc}
+              onOpen={(row, columns) => setInvoice({ row, columns })}
+              onShowAll={(key) => update({ type: key })}
+            />
+          ))}
+        </div>
       )}
-      {data && (
+      {data?.items && (
         <div
           className={refreshing ? "is-refreshing" : ""}
           aria-busy={refreshing}
@@ -137,7 +204,7 @@ export default function Records() {
             items={data.items}
             grouped={data.grouped}
             showUpload
-            onOpen={(row) => setInvoice(row)}
+            onOpen={(row) => setInvoice({ row, columns: data.columns })}
             label={`${type?.label ?? "Document"} records`}
             emptyText={
               filtered ?
@@ -156,9 +223,9 @@ export default function Records() {
       )}
       {invoice && (
         <InvoiceItemsModal
-          dumpId={invoice.DumpId}
-          billNo={invoice.BillNo}
-          columns={type?.columns ?? []}
+          dumpId={invoice.row.DumpId}
+          billNo={invoice.row.BillNo}
+          columns={invoice.columns}
           onClose={() => setInvoice(null)}
         />
       )}

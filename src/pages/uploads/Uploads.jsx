@@ -31,6 +31,17 @@ const HEADINGS = [
   "Action",
 ];
 
+/** Why an upload failed, in short; the full reason is on its own page. */
+function FailReason({ upload }) {
+  if (!upload.error) return null;
+  const [first] = upload.error.split("\n");
+  return (
+    <span className="upl-fail-reason" title={upload.error}>
+      {first}
+    </span>
+  );
+}
+
 export default function Uploads() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -208,7 +219,10 @@ export default function Uploads() {
                 {rows.map((row) => (
                   <tr key={row.dumpId}>
                     <td>{row.dumpId}</td>
-                    <td className="upl-name">{row.fileName}</td>
+                    <td className="upl-name">
+                      {row.fileName}
+                      <FailReason upload={row} />
+                    </td>
                     <td>{row.typeLabel}</td>
                     <td>{row.rowCount ?? "—"}</td>
                     <td>{period(row)}</td>
@@ -237,6 +251,7 @@ export default function Uploads() {
                   <strong className="mobile-card-id">{row.fileName}</strong>
                   <StatusBadge status={row.status} />
                 </div>
+                <FailReason upload={row} />
                 <dl className="mobile-card-meta">
                   <div>
                     <dt>Type</dt>
