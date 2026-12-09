@@ -101,6 +101,74 @@ function validateHeader(grid) {
   return { row: r, col };
 }
 
+const isReturn = (qty, bill) => qty < 0 || /^SR-/i.test(bill);
+
+/** One item line as the label screen holds it, with what stops it printing. */
+function labelRow(id, excelRow, { qty, boxesRaw, ...line }) {
+  const boxes = Number.isInteger(boxesRaw) && boxesRaw > 0 ? boxesRaw : 0;
+
+  const errors = [];
+  if (!line.fsn) errors.push("Sku Code");
+  if (!line.po) errors.push("PO Number");
+  if (!line.docket) errors.push("Docket No");
+  if (!boxes)
+    errors.push(
+      Number.isNaN(boxesRaw) ? "CASE / BOX" : "CASE / BOX (whole number > 0)",
+    );
+
+  return {
+    ...line,
+    id,
+    excelRow,
+    qty: Number.isNaN(qty) ? "" : qty,
+    boxes,
+    errors,
+  };
+}
+
+/** The same result as reading the file, from a saved invoice upload's lines. */
+export function labelRowsFromUpload(lines) {
+  const rows = [];
+  let returnsSkipped = 0;
+  let boxesTotal = 0;
+  let qtyTotal = 0;
+  for (const line of lines) {
+    const text = (name) => String(line[name] ?? "").trim();
+    const qty = toNumber(line.Quantity);
+    const boxesRaw = toNumber(line.Boxes);
+    boxesTotal += boxesRaw || 0;
+    qtyTotal += qty || 0;
+    if (isReturn(qty, text("BillNo"))) {
+      returnsSkipped++;
+      continue;
+    }
+    rows.push(
+      labelRow(rows.length, line.ExcelRow, {
+        date: text("InvoiceDate").split("-").reverse().join("-"),
+        bill: text("BillNo"),
+        party: text("Particulars"),
+        po: text("PoNumber"),
+        docket: text("DocketNo"),
+        transporter: text("Transporter"),
+        item: text("ItemDetails").replace(/\s+/g, " "),
+        fsn: text("SkuCode"),
+        unit: text("Unit"),
+        qty,
+        boxesRaw,
+      }),
+    );
+  }
+  // The upload was refused unless its Total row matched, so there is nothing left to compare.
+  const totalCheck = {
+    boxesFile: boxesTotal,
+    boxesTotal,
+    qtyFile: qtyTotal,
+    qtyTotal,
+    ok: true,
+  };
+  return { rows, returnsSkipped, totalCheck };
+}
+
 /**
  * Parse an uploaded workbook into label rows.
  * Returns { rows, returnsSkipped, totalCheck }.
@@ -184,7 +252,7 @@ export async function readLabelExcel(file) {
     if (!Number.isNaN(boxesRaw)) boxesFile += boxesRaw;
     if (!Number.isNaN(qty)) qtyFile += qty;
 
-    if (qty < 0 || /^SR-/i.test(current.bill)) {
+    if (isReturn(qty, current.bill)) {
       returnsSkipped++;
       continue;
     }
@@ -194,34 +262,16 @@ export async function readLabelExcel(file) {
     current.docket = get(line, "docket") || current.docket;
     current.transporter = get(line, "transporter") || current.transporter;
 
-    const fsn = get(line, "fsn");
-    const boxes = Number.isInteger(boxesRaw) && boxesRaw > 0 ? boxesRaw : 0;
-
-    const errors = [];
-    if (!fsn) errors.push("Sku Code");
-    if (!current.po) errors.push("PO Number");
-    if (!current.docket) errors.push("Docket No");
-    if (!boxes)
-      errors.push(
-        Number.isNaN(boxesRaw) ? "CASE / BOX" : "CASE / BOX (whole number > 0)",
-      );
-
-    rows.push({
-      id: rows.length,
-      excelRow: r + 1,
-      date: current.date,
-      bill: current.bill,
-      party: current.party,
-      po: current.po,
-      docket: current.docket,
-      transporter: current.transporter,
-      item,
-      fsn,
-      qty: Number.isNaN(qty) ? "" : qty,
-      unit: get(line, "unit"),
-      boxes,
-      errors,
-    });
+    rows.push(
+      labelRow(rows.length, r + 1, {
+        ...current,
+        item,
+        fsn: get(line, "fsn"),
+        unit: get(line, "unit"),
+        qty,
+        boxesRaw,
+      }),
+    );
   }
 
   if (rows.length === 0)

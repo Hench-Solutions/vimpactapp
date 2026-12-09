@@ -1,4 +1,6 @@
+import Select from "../../components/ui/Select";
 import { downloadTemplate, LABEL_HEADERS } from "../../lib/labelExcel";
+import { period } from "../uploads/uploadFormat";
 
 export default function LabelUpload({
   file,
@@ -8,6 +10,8 @@ export default function LabelUpload({
   inputRef,
   handleFile,
   error,
+  uploads,
+  chooseUpload,
 }) {
   return (
     <>
@@ -37,8 +41,28 @@ export default function LabelUpload({
               Loaded: <b>{file.name}</b>
             </p>
           )}
+          {file?.replaced > 0 && (
+            <p className="lbl-file-name">
+              {file.replaced} line(s) were left out because a later upload
+              replaced them.
+            </p>
+          )}
+          {uploads.error && <p role="alert">{uploads.error}</p>}
         </div>
         <div className="lbl-upload-actions">
+          {uploads.data?.length > 0 && (
+            <Select
+              label="Saved invoice upload"
+              placeholder="Use a saved invoice upload"
+              value={file?.dumpId ?? ""}
+              options={uploads.data.map((u) => ({
+                value: u.DumpId,
+                label: `#${u.DumpId} · ${u.FileName} (${period({ periodFrom: u.PeriodFrom, periodTo: u.PeriodTo })})`,
+              }))}
+              onChange={chooseUpload}
+              disabled={reading}
+            />
+          )}
           <input
             ref={inputRef}
             type="file"
@@ -70,7 +94,10 @@ export default function LabelUpload({
 
       {error && (
         <div className="page-banner page-banner-error lbl-reject" role="alert">
-          <b>File rejected{error.fileName ? `: ${error.fileName}` : ""}</b>
+          <b>
+            {error.fromUpload ? "Not loaded" : "File rejected"}
+            {error.fileName ? `: ${error.fileName}` : ""}
+          </b>
           <p>{error.message}</p>
           {error.details.length > 0 && (
             <ul>
@@ -79,11 +106,13 @@ export default function LabelUpload({
               ))}
             </ul>
           )}
-          <p className="lbl-reject-hint">
-            Upload the BUSY "List of Sales Vouchers" export with these columns
-            in this order:{" "}
-            <span className="mono">{LABEL_HEADERS.join(" | ")}</span>
-          </p>
+          {!error.fromUpload && (
+            <p className="lbl-reject-hint">
+              Upload the BUSY "List of Sales Vouchers" export with these columns
+              in this order:{" "}
+              <span className="mono">{LABEL_HEADERS.join(" | ")}</span>
+            </p>
+          )}
         </div>
       )}
     </>

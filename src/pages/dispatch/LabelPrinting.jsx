@@ -1,8 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
-import { computeBoxNumbering, readLabelExcel } from "../../lib/labelExcel";
+import { fetchLabelLines, fetchLabelUploads } from "../../lib/api";
+import {
+  computeBoxNumbering,
+  labelRowsFromUpload,
+  readLabelExcel,
+} from "../../lib/labelExcel";
 import { paginate } from "../../lib/paginate";
+import { useResource } from "../../lib/useResource";
 import BoxLabel from "./BoxLabel";
 import {
   buildLabels,
@@ -37,6 +43,7 @@ export default function LabelPrinting() {
   const [printJob, setPrintJob] = useState(null);
   const [toolsOpen, setToolsOpen] = useState(false); // preview & settings section, collapsed by default
   const inputRef = useRef(null);
+  const uploads = useResource("label-uploads", fetchLabelUploads);
 
   useEffect(() => {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
@@ -107,20 +114,22 @@ export default function LabelPrinting() {
       )[0]
     : null;
 
-  async function handleFile(f) {
-    if (!f) return;
+  function load(loaded) {
+    setFile(loaded);
+    setSelected(
+      new Set(loaded.rows.filter((r) => !r.errors.length).map((r) => r.id)),
+    );
+    setRanges({});
+    setSearch("");
+    setTablePage(1);
+    setPreviewId(null);
+  }
+
+  async function read(fileName, parse, fromUpload = false) {
     setError(null);
     setReading(true);
     try {
-      const parsed = await readLabelExcel(f);
-      setFile({ name: f.name, ...parsed });
-      setSelected(
-        new Set(parsed.rows.filter((r) => !r.errors.length).map((r) => r.id)),
-      );
-      setRanges({});
-      setSearch("");
-      setTablePage(1);
-      setPreviewId(null);
+      load(await parse());
     } catch (err) {
       setFile(null);
       setError({
@@ -128,12 +137,38 @@ export default function LabelPrinting() {
           err.message ||
           "Could not read this file. Please upload an .xlsx or .xls file.",
         details: err.details || [],
-        fileName: f.name,
+        fileName,
+        fromUpload,
       });
     } finally {
       setReading(false);
       if (inputRef.current) inputRef.current.value = "";
     }
+  }
+
+  function handleFile(f) {
+    if (!f) return;
+    read(f.name, async () => ({ name: f.name, ...(await readLabelExcel(f)) }));
+  }
+
+  function chooseUpload(dumpId) {
+    const upload = uploads.data.find((u) => u.DumpId === dumpId);
+    const name = `Upload #${dumpId} · ${upload.FileName}`;
+    read(
+      name,
+      async () => {
+        const { lines, replaced } = await fetchLabelLines(dumpId);
+        const parsed = labelRowsFromUpload(lines);
+        if (!parsed.rows.length)
+          throw new Error(
+            replaced ?
+              "A later upload replaced every invoice in this one. Choose the newer upload."
+            : "This upload has no sale items.",
+          );
+        return { name, dumpId, replaced, ...parsed };
+      },
+      true,
+    );
   }
 
   function toggleRow(id) {
@@ -190,6 +225,8 @@ export default function LabelPrinting() {
         inputRef={inputRef}
         handleFile={handleFile}
         error={error}
+        uploads={uploads}
+        chooseUpload={chooseUpload}
       />
 
       {file && (

@@ -206,6 +206,23 @@ export async function fetchUploadFileLink(dumpId) {
   return unwrap(await send(`/v1/Dump/${encodeURIComponent(dumpId)}/file`));
 }
 
+/** Saved invoice uploads that labels can be printed from. */
+export async function fetchLabelUploads() {
+  return unwrap(await send("/v1/Label/uploads"));
+}
+
+export async function fetchLabelLines(dumpId) {
+  return unwrap(await send(`/v1/Label/uploads/${encodeURIComponent(dumpId)}`));
+}
+
+/** The reconciliation: { asOf, columns, groups, rows }. */
+export async function fetchReconciliation(filters) {
+  const query = new URLSearchParams(
+    Object.entries(filters).filter(([, value]) => value !== ""),
+  );
+  return unwrap(await send(`/v1/Report/reconciliation?${query}`));
+}
+
 export async function retryUpload(dumpId) {
   return postJson("/v1/Dump", { Mode: "Retry", DumpId: dumpId });
 }
