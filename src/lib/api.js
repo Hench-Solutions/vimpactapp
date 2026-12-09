@@ -27,8 +27,8 @@ async function send(path, { headers, anonymous, ...init } = {}) {
       },
     });
   } catch {
-    // Not for /v1/Me, which is the check this event asks for.
-    if (!anonymous && path !== "/v1/Me") {
+    // Not for /Me, which is the check this event asks for.
+    if (!anonymous && path !== "/Me") {
       window.dispatchEvent(new Event(UNREACHABLE_EVENT));
     }
     throw new Error(
@@ -42,8 +42,8 @@ async function send(path, { headers, anonymous, ...init } = {}) {
       .catch(() => null);
     expireSession(data?.errorObj?.[0]?.errorMessage);
   }
-  // Access may have changed since the app loaded. Not for /v1/Me, which does the reloading.
-  if (res.status === 403 && path !== "/v1/Me") {
+  // Access may have changed since the app loaded. Not for /Me, which does the reloading.
+  if (res.status === 403 && path !== "/Me") {
     window.dispatchEvent(new Event(FORBIDDEN_EVENT));
   }
   return res;
@@ -69,40 +69,40 @@ async function getList(path) {
 }
 
 export async function fetchMe() {
-  const res = await send("/v1/Me");
+  const res = await send("/Me");
   return unwrap(res);
 }
 
 export async function fetchRoles() {
-  return getList("/v1/Role/list");
+  return getList("/Role/list");
 }
 
 export async function fetchPages() {
-  return getList("/v1/Role/pages");
+  return getList("/Role/pages");
 }
 
 export async function saveRole(fields) {
-  return postJson("/v1/Role", fields);
+  return postJson("/Role", fields);
 }
 
 export async function fetchUserList() {
-  return getList("/v1/User/list");
+  return getList("/User/list");
 }
 
 export async function addUser(fields) {
-  return postJson("/v1/User", { Mode: "Add", ...fields });
+  return postJson("/User", { Mode: "Add", ...fields });
 }
 
 export async function updateUser(userId, fields) {
-  return postJson("/v1/User", { Mode: "Update", UserId: userId, ...fields });
+  return postJson("/User", { Mode: "Update", UserId: userId, ...fields });
 }
 
 export async function resetGuardPin(userId) {
-  return postJson("/v1/User", { Mode: "ResetPin", UserId: userId });
+  return postJson("/User", { Mode: "ResetPin", UserId: userId });
 }
 
 export async function setUserActive(userId, isActive) {
-  return postJson("/v1/User", {
+  return postJson("/User", {
     Mode: "SetActive",
     UserId: userId,
     IsActive: isActive,
@@ -112,7 +112,7 @@ export async function setUserActive(userId, isActive) {
 export async function loginUser(username, password) {
   // Anonymous: a wrong password is a normal 401, not an expired session.
   return postJson(
-    "/v1/User",
+    "/User",
     { Mode: "Login", Username: username, Password: password },
     { anonymous: true },
   );
@@ -135,19 +135,19 @@ export async function fetchGatePassPage(filters) {
       ([, value]) => value !== "" && value != null,
     ),
   );
-  return unwrap(await send(`/v1/GatePass/all?${query}`));
+  return unwrap(await send(`/GatePass/all?${query}`));
 }
 
 export async function fetchGatePass(gatePassId) {
-  return unwrap(await send(`/v1/GatePass/${gatePassId}`));
+  return unwrap(await send(`/GatePass/${gatePassId}`));
 }
 
 export async function fetchDashboard() {
-  return unwrap(await send(`/v1/Dashboard?tz=${timeZoneOffset()}`));
+  return unwrap(await send(`/Dashboard?tz=${timeZoneOffset()}`));
 }
 
 export async function fetchGatePassPhotos(gatePassId) {
-  const photos = await getList(`/v1/GatePass/${gatePassId}/photos`);
+  const photos = await getList(`/GatePass/${gatePassId}/photos`);
   return photos.map((p) => ({
     photoId: p.photoId,
     url: resolvePhotoUrl(p.url),
@@ -155,18 +155,18 @@ export async function fetchGatePassPhotos(gatePassId) {
 }
 
 export async function runGatePassOcr(gatePassId) {
-  return postJson("/v1/GatePass/ocr", { GatePassId: gatePassId });
+  return postJson("/GatePass/ocr", { GatePassId: gatePassId });
 }
 
 export async function saveGatePassInvoice(gatePassId, fields) {
-  return postJson("/v1/GatePass/invoice", {
+  return postJson("/GatePass/invoice", {
     GatePassId: gatePassId,
     ...fields,
   });
 }
 
 export async function fetchUploadTypes() {
-  return unwrap(await send("/v1/Dump/types"));
+  return unwrap(await send("/Dump/types"));
 }
 
 /** One page of upload history: { items, total, page, pageSize }. */
@@ -176,11 +176,11 @@ export async function fetchUploads(filters) {
       ([, value]) => value !== "" && value != null,
     ),
   );
-  return unwrap(await send(`/v1/Dump/list?${query}`));
+  return unwrap(await send(`/Dump/list?${query}`));
 }
 
 export async function fetchUpload(dumpId) {
-  return unwrap(await send(`/v1/Dump/${encodeURIComponent(dumpId)}`));
+  return unwrap(await send(`/Dump/${encodeURIComponent(dumpId)}`));
 }
 
 export async function fetchUploadRows(dumpId, filters) {
@@ -188,7 +188,7 @@ export async function fetchUploadRows(dumpId, filters) {
     Object.entries(filters).filter(([, value]) => value !== ""),
   );
   return unwrap(
-    await send(`/v1/Dump/${encodeURIComponent(dumpId)}/rows?${query}`),
+    await send(`/Dump/${encodeURIComponent(dumpId)}/rows?${query}`),
   );
 }
 
@@ -199,41 +199,42 @@ export async function fetchRecords(filters) {
       ([, value]) => value !== "" && value != null,
     ),
   );
-  return unwrap(await send(`/v1/Dump/records?${query}`));
+  return unwrap(await send(`/Dump/records?${query}`));
 }
 
 export async function fetchUploadFileLink(dumpId) {
-  return unwrap(await send(`/v1/Dump/${encodeURIComponent(dumpId)}/file`));
+  return unwrap(await send(`/Dump/${encodeURIComponent(dumpId)}/file`));
 }
 
-/** Saved invoice uploads that labels can be printed from. */
-export async function fetchLabelUploads() {
-  return unwrap(await send("/v1/Label/uploads"));
-}
-
-export async function fetchLabelLines(dumpId) {
-  return unwrap(await send(`/v1/Label/uploads/${encodeURIComponent(dumpId)}`));
-}
-
-/** The reconciliation: { asOf, columns, groups, rows }. */
-export async function fetchReconciliation(filters) {
+/** Item lines of the saved invoices dated between two days. */
+export async function fetchLabelInvoices({ from, to }) {
   const query = new URLSearchParams(
-    Object.entries(filters).filter(([, value]) => value !== ""),
+    Object.entries({ from, to }).filter(([, value]) => value !== ""),
   );
-  return unwrap(await send(`/v1/Report/reconciliation?${query}`));
+  return unwrap(await send(`/Label/invoices?${query}`));
+}
+
+/** How a file saved from the label screen is getting on: { status, error }. */
+export async function fetchLabelUploadStatus(dumpId) {
+  return unwrap(await send(`/Label/upload/${encodeURIComponent(dumpId)}`));
+}
+
+/** The reconciliation: { asOf, columns, groups, counts, rows }. */
+export async function fetchReconciliation(filters) {
+  return postJson("/Report/reconciliation", filters);
 }
 
 export async function retryUpload(dumpId) {
-  return postJson("/v1/Dump", { Mode: "Retry", DumpId: dumpId });
+  return postJson("/Dump", { Mode: "Retry", DumpId: dumpId });
 }
 
 export async function deleteUpload(dumpId) {
-  return postJson("/v1/Dump", { Mode: "Delete", DumpId: dumpId });
+  return postJson("/Dump", { Mode: "Delete", DumpId: dumpId });
 }
 
 /** Removes your own entry for a file that never reached storage. */
-async function cancelUpload(dumpId) {
-  return postJson("/v1/Dump", { Mode: "Cancel", DumpId: dumpId });
+async function cancelUpload(dumpId, path) {
+  return postJson(path, { Mode: "Cancel", DumpId: dumpId });
 }
 
 /** The file's SHA-256 as hex, or undefined where the browser cannot work it out. */
@@ -252,8 +253,8 @@ async function fingerprint(file) {
  * Sends a data file straight to storage, then asks the server to check and save
  * it. Resolves once that work has started. onCreated runs when it is listed.
  */
-export async function uploadDataFile(typeKey, file, onCreated) {
-  const { dumpId, uploadUrl, contentType } = await postJson("/v1/Dump", {
+export async function uploadDataFile(typeKey, file, onCreated, path = "/Dump") {
+  const { dumpId, uploadUrl, contentType } = await postJson(path, {
     Mode: "Initiate",
     TypeKey: typeKey,
     FileName: file.name,
@@ -272,11 +273,11 @@ export async function uploadDataFile(typeKey, file, onCreated) {
     if (!stored.ok) throw new Error("storage refused");
   } catch {
     // Nothing arrived, so do not leave an empty entry in the history.
-    await cancelUpload(dumpId).catch(() => {});
+    await cancelUpload(dumpId, path).catch(() => {});
     throw new Error(
       "The file could not be sent to storage. Check your connection and try again.",
     );
   }
-  await postJson("/v1/Dump", { Mode: "Complete", DumpId: dumpId });
+  await postJson(path, { Mode: "Complete", DumpId: dumpId });
   return dumpId;
 }

@@ -4,7 +4,7 @@ import { PageSkeleton } from "../components/LoadingState";
 import Dashboard from "../pages/dashboard/Dashboard";
 import AllEntries from "../pages/gatepass/AllEntries";
 import GatePassDetail from "../pages/gatepass/Detail";
-import Mis from "../pages/reports/Mis";
+import InvoiceReconciliation from "../pages/reports/InvoiceReconciliation";
 import Records from "../pages/uploads/Records";
 import UploadDetail from "../pages/uploads/UploadDetail";
 import Uploads from "../pages/uploads/Uploads";
@@ -25,7 +25,7 @@ export const SCREENS = {
   "users.list": <Users />,
   "users.roles": <Roles />,
   "data.uploads": <Uploads />,
-  "reports.mis": <Mis />,
+  "reports.mis": <InvoiceReconciliation />,
   "dispatch.labels": (
     <Suspense fallback={<PageSkeleton />}>
       <LabelPrinting />

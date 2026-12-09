@@ -5,7 +5,7 @@ const WIDE = new Set(["Party", "Utrs", "Checks"]);
 /** "YYYY-MM-DD" as an Excel date number, so no time zone can move it. */
 const serial = (day) => Date.parse(`${day}T00:00:00Z`) / 86_400_000 + 25569;
 
-export function misSheet(XLSX, { columns, groups, rows }) {
+export function reconciliationSheet(XLSX, { columns, groups, rows }) {
   const titles = columns.map(
     (c) => groups.find(([, first]) => first === c.name)?.[0] ?? "",
   );
@@ -26,12 +26,12 @@ export function misSheet(XLSX, { columns, groups, rows }) {
   return sheet;
 }
 
-export async function downloadMis(report, rows) {
+export async function downloadReconciliation(report, rows) {
   const XLSX = await import("xlsx");
   const book = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(
     book,
-    misSheet(XLSX, { ...report, rows }),
+    reconciliationSheet(XLSX, { ...report, rows }),
     SHEET,
   );
   XLSX.writeFile(book, `Reconciliation ${report.asOf ?? ""}.xlsx`.trim());

@@ -1,14 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
-import { fetchLabelLines, fetchLabelUploads } from "../../lib/api";
+import {
+  fetchLabelInvoices,
+  fetchLabelUploadStatus,
+  uploadDataFile,
+} from "../../lib/api";
 import {
   computeBoxNumbering,
   labelRowsFromUpload,
   readLabelExcel,
 } from "../../lib/labelExcel";
 import { paginate } from "../../lib/paginate";
-import { useResource } from "../../lib/useResource";
 import BoxLabel from "./BoxLabel";
 import {
   buildLabels,
@@ -25,6 +28,28 @@ import LabelUpload from "./LabelUpload";
 import PrinterHelp from "./PrinterHelp";
 
 import "./labels.css";
+
+const SAVE_POLL_MS = 1500;
+const SAVE_POLLS = 40;
+
+/** Sends the file and waits until it is really saved, or says why it was not. */
+async function saveAndWait(file) {
+  const dumpId = await uploadDataFile(
+    "invoice",
+    file,
+    undefined,
+    "/Label/upload",
+  );
+  for (let tries = 0; tries < SAVE_POLLS; tries++) {
+    await new Promise((resolve) => setTimeout(resolve, SAVE_POLL_MS));
+    const { status, error } = await fetchLabelUploadStatus(dumpId);
+    if (status === "completed")
+      return { ok: true, message: "Also saved for invoice reconciliation." };
+    if (status === "failed" || status === "unfinished")
+      throw new Error(error?.split("\n")[0] || "the file could not be saved");
+  }
+  return { ok: true, message: "Still being saved for invoice reconciliation." };
+}
 
 export default function LabelPrinting() {
   const [settings, setSettings] = useState(loadSettings);
@@ -43,7 +68,9 @@ export default function LabelPrinting() {
   const [printJob, setPrintJob] = useState(null);
   const [toolsOpen, setToolsOpen] = useState(false); // preview & settings section, collapsed by default
   const inputRef = useRef(null);
-  const uploads = useResource("label-uploads", fetchLabelUploads);
+  const [dates, setDates] = useState({ from: "", to: "" });
+  const [saved, setSaved] = useState(null); // { ok, message } for a file chosen here
+  const latestSave = useRef(0); // only the newest file's result is shown
 
   useEffect(() => {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
@@ -148,24 +175,42 @@ export default function LabelPrinting() {
 
   function handleFile(f) {
     if (!f) return;
-    read(f.name, async () => ({ name: f.name, ...(await readLabelExcel(f)) }));
+    read(f.name, async () => {
+      const parsed = { name: f.name, ...(await readLabelExcel(f)) };
+      saveForReconciliation(f);
+      return parsed;
+    });
   }
 
-  function chooseUpload(dumpId) {
-    const upload = uploads.data.find((u) => u.DumpId === dumpId);
-    const name = `Upload #${dumpId} · ${upload.FileName}`;
+  /** The same file is kept as an invoice upload, for the reconciliation. */
+  function saveForReconciliation(f) {
+    const mine = ++latestSave.current;
+    const show = (message) => mine === latestSave.current && setSaved(message);
+    show({ message: "Saving this file for invoice reconciliation…" });
+    saveAndWait(f).then(show, (err) => {
+      const known = /already uploaded/.test(err.message);
+      show({
+        ok: known,
+        message:
+          known ?
+            "This file was already saved for invoice reconciliation."
+          : `Not saved for invoice reconciliation: ${err.message}`,
+      });
+    });
+  }
+
+  function findInvoices() {
+    latestSave.current += 1; // a search replaces the file note
+    setSaved(null);
+    const label = [dates.from, dates.to].filter(Boolean).join(" to ");
     read(
-      name,
+      `Invoices ${label}`,
       async () => {
-        const { lines, replaced } = await fetchLabelLines(dumpId);
+        const { lines } = await fetchLabelInvoices(dates);
         const parsed = labelRowsFromUpload(lines);
         if (!parsed.rows.length)
-          throw new Error(
-            replaced ?
-              "A later upload replaced every invoice in this one. Choose the newer upload."
-            : "This upload has no sale items.",
-          );
-        return { name, dumpId, replaced, ...parsed };
+          throw new Error("No saved invoices were found in these dates.");
+        return { name: `Saved invoices, ${label}`, ...parsed };
       },
       true,
     );
@@ -225,8 +270,10 @@ export default function LabelPrinting() {
         inputRef={inputRef}
         handleFile={handleFile}
         error={error}
-        uploads={uploads}
-        chooseUpload={chooseUpload}
+        dates={dates}
+        setDates={setDates}
+        findInvoices={findInvoices}
+        saved={saved}
       />
 
       {file && (

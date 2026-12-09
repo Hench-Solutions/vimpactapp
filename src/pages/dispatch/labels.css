@@ -32,6 +32,31 @@
   margin-top: 8px;
   color: var(--ink);
 }
+.lbl-find {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  background: var(--card);
+  border-radius: 14px;
+  padding: 20px 22px;
+  margin-bottom: 14px;
+  box-shadow: var(--shadow);
+}
+.lbl-find h3 {
+  margin: 0 0 6px;
+  font-size: 16px;
+}
+.lbl-find p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-soft);
+  max-width: 620px;
+}
+.lbl-saved-bad {
+  color: var(--bad, #b42318) !important;
+}
 .lbl-upload-actions {
   display: flex;
   gap: 10px;

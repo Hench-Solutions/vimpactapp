@@ -1,0 +1,229 @@
+import { useCallback, useState } from "react";
+
+import DatePicker from "../../components/ui/DatePicker";
+import Pagination from "../../components/ui/Pagination";
+import Select from "../../components/ui/Select";
+import { fetchReconciliation } from "../../lib/api";
+import { formatDate } from "../../lib/format";
+import { paginate } from "../../lib/paginate";
+import { useListParams } from "../../lib/useListParams";
+import { useResource } from "../../lib/useResource";
+import { cellText } from "../uploads/uploadFormat";
+import { downloadReconciliation } from "./reconciliationExcel";
+import { STATUSES, statusTone } from "./reconciliationStatus";
+
+import "../uploads/uploads.css";
+
+const NUMERIC = new Set(["money", "qty"]);
+
+const Status = ({ name }) => (
+  <span className={`status-badge ${statusTone(name)}`}>{name}</span>
+);
+
+/** Invoice by invoice: received by Flipkart, paid, and seen in the bank. */
+export default function InvoiceReconciliation() {
+  const [problem, setProblem] = useState("");
+  const { page, pageSize, get, update } = useListParams();
+  // What is being typed or chosen; the report follows only when Generate is pressed.
+  const [draft, setDraft] = useState({
+    from: get("from"),
+    to: get("to"),
+    search: get("search"),
+    status: get("status"),
+  });
+  const [needed, setNeeded] = useState("");
+  const asked = {
+    from: get("from"),
+    to: get("to"),
+    search: get("search"),
+    status: get("status"),
+  };
+  const key = `reconciliation:${JSON.stringify(asked)}`;
+  const generated = Object.values(asked).some(Boolean);
+  const fetcher = useCallback(
+    () =>
+      generated ?
+        fetchReconciliation(JSON.parse(key.slice("reconciliation:".length)))
+      : Promise.resolve(null),
+    [key, generated],
+  );
+  const { data, error, loading, refreshing, reload } = useResource(
+    key,
+    fetcher,
+    { keepPrevious: true },
+  );
+
+  function generate() {
+    if (!Object.values(draft).some((value) => value.trim())) {
+      setNeeded("Choose a date range, a status or enter some text first.");
+      return;
+    }
+    setNeeded("");
+    const same = Object.keys(draft).every(
+      (name) => draft[name] === asked[name],
+    );
+    if (same) reload();
+    else update(draft);
+  }
+
+  const rows = data?.rows ?? [];
+  const shown = paginate(rows, page, pageSize);
+
+  const download = () => {
+    setProblem("");
+    downloadReconciliation(data, rows).catch(() =>
+      setProblem("The Excel file could not be made. Reload and try again."),
+    );
+  };
+
+  return (
+    <div className="table-page">
+      <form
+        className="table-toolbar"
+        onSubmit={(e) => {
+          e.preventDefault();
+          generate();
+        }}
+      >
+        <div className="toolbar-field">
+          <span>Status</span>
+          <Select
+            label="Status"
+            value={draft.status}
+            options={[
+              { value: "", label: "All statuses" },
+              ...STATUSES.map((name) => ({ value: name, label: name })),
+            ]}
+            onChange={(status) => setDraft({ ...draft, status })}
+          />
+        </div>
+        <label className="toolbar-field toolbar-grow">
+          <span>Search</span>
+          <input
+            className="control"
+            type="search"
+            value={draft.search}
+            placeholder="Bill no, party, IRN or UTR"
+            onChange={(e) => setDraft({ ...draft, search: e.target.value })}
+          />
+        </label>
+        <div className="toolbar-field">
+          <span>Invoice date from</span>
+          <DatePicker
+            label="Invoice date from"
+            value={draft.from}
+            max={draft.to || undefined}
+            onChange={(from) => setDraft({ ...draft, from })}
+          />
+        </div>
+        <div className="toolbar-field">
+          <span>Invoice date to</span>
+          <DatePicker
+            label="Invoice date to"
+            value={draft.to}
+            min={draft.from || undefined}
+            onChange={(to) => setDraft({ ...draft, to })}
+          />
+        </div>
+        <button type="submit" className="btn btn-primary" disabled={refreshing}>
+          {refreshing ? "Generating…" : "Generate"}
+        </button>
+      </form>
+
+      {[needed, error, problem].filter(Boolean).map((message) => (
+        <p key={message} className="page-banner page-banner-error" role="alert">
+          {message}
+        </p>
+      ))}
+      {!generated && !needed && (
+        <p className="upl-sub">
+          Choose a date range, a status or enter some text, then press Generate.
+        </p>
+      )}
+      {generated && loading && <p role="status">Generating the report…</p>}
+      {generated && data && (
+        <div
+          className={refreshing ? "is-refreshing" : ""}
+          aria-busy={refreshing}
+        >
+          <div className="recon-summary">
+            <div className="recon-counts" aria-label="Invoices by status">
+              {data.counts.map(({ status, count }) => (
+                <span key={status} className="recon-count">
+                  <Status name={status} /> <b>{count}</b>
+                </span>
+              ))}
+            </div>
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={!rows.length || refreshing}
+              onClick={download}
+            >
+              Download Excel
+            </button>
+          </div>
+          {data.asOf && (
+            <p className="upl-sub">
+              Status as of {formatDate(data.asOf)}, the newest IRN date
+              uploaded.
+            </p>
+          )}
+          <div
+            className="table-wrap upl-rows-wrap"
+            tabIndex={0}
+            role="region"
+            aria-label="Invoice reconciliation"
+          >
+            <table className="data-table upl-rows">
+              <thead>
+                <tr>
+                  {data.columns.map((c) => (
+                    <th
+                      key={c.name}
+                      className={NUMERIC.has(c.kind) ? "num" : ""}
+                    >
+                      {c.heading}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {shown.rows.length === 0 && (
+                  <tr>
+                    <td colSpan={data.columns.length} className="table-empty">
+                      No invoices match.
+                    </td>
+                  </tr>
+                )}
+                {shown.rows.map((row) => (
+                  <tr key={row.BillNo}>
+                    {data.columns.map((c) => (
+                      <td
+                        key={c.name}
+                        className={NUMERIC.has(c.kind) ? "num" : ""}
+                      >
+                        {c.name === "Status" ?
+                          <Status name={row.Status} />
+                        : c.name === "Utrs" || c.name === "Checks" ?
+                          <div className="upl-long">{row[c.name]}</div>
+                        : cellText(row[c.name], c.kind)}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <Pagination
+            page={shown.page}
+            pageSize={pageSize}
+            total={rows.length}
+            onPage={(next) => update({ page: next })}
+            onPageSize={(size) => update({ size })}
+          />
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,6 +1,5 @@
-import Select from "../../components/ui/Select";
+import DatePicker from "../../components/ui/DatePicker";
 import { downloadTemplate, LABEL_HEADERS } from "../../lib/labelExcel";
-import { period } from "../uploads/uploadFormat";
 
 export default function LabelUpload({
   file,
@@ -10,11 +9,51 @@ export default function LabelUpload({
   inputRef,
   handleFile,
   error,
-  uploads,
-  chooseUpload,
+  dates,
+  setDates,
+  findInvoices,
+  saved,
 }) {
   return (
     <>
+      <section className="lbl-find" aria-label="Find saved invoices">
+        <div>
+          <h3>Find invoices by date</h3>
+          <p>
+            Choose the invoice dates and press Search. Invoices from every saved
+            sales Excel in those dates are loaded for printing.
+          </p>
+        </div>
+        <div className="lbl-upload-actions">
+          <div className="toolbar-field">
+            <span>Invoice date from</span>
+            <DatePicker
+              label="Invoice date from"
+              value={dates.from}
+              max={dates.to || undefined}
+              onChange={(from) => setDates({ ...dates, from })}
+            />
+          </div>
+          <div className="toolbar-field">
+            <span>Invoice date to</span>
+            <DatePicker
+              label="Invoice date to"
+              value={dates.to}
+              min={dates.from || undefined}
+              onChange={(to) => setDates({ ...dates, to })}
+            />
+          </div>
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={reading || (!dates.from && !dates.to)}
+            onClick={findInvoices}
+          >
+            {reading ? "Searching…" : "Search"}
+          </button>
+        </div>
+      </section>
+
       {/* Upload */}
       <section
         className={`lbl-upload ${dragOver ? "drag" : ""}`}
@@ -30,39 +69,28 @@ export default function LabelUpload({
         }}
       >
         <div>
-          <h3>Upload sales Excel</h3>
+          <h3>Or upload a sales Excel</h3>
           <p>
             BUSY "List of Sales Vouchers" export with <b>PO NUMBER</b>,{" "}
             <b>Docket No / Gr No</b>, <b>TRANSPORTER</b>, <b>Sku Code</b> and{" "}
-            <b>CASE / BOX</b>. Drag the file here or choose it.
+            <b>CASE / BOX</b>. Drag the file here or choose it; it is also saved
+            for invoice reconciliation.
           </p>
           {file && (
             <p className="lbl-file-name">
               Loaded: <b>{file.name}</b>
             </p>
           )}
-          {file?.replaced > 0 && (
-            <p className="lbl-file-name">
-              {file.replaced} line(s) were left out because a later upload
-              replaced them.
+          {saved && (
+            <p
+              className={`lbl-file-name ${saved.ok === false ? "lbl-saved-bad" : ""}`}
+              role="status"
+            >
+              {saved.message}
             </p>
           )}
-          {uploads.error && <p role="alert">{uploads.error}</p>}
         </div>
         <div className="lbl-upload-actions">
-          {uploads.data?.length > 0 && (
-            <Select
-              label="Saved invoice upload"
-              placeholder="Use a saved invoice upload"
-              value={file?.dumpId ?? ""}
-              options={uploads.data.map((u) => ({
-                value: u.DumpId,
-                label: `#${u.DumpId} · ${u.FileName} (${period({ periodFrom: u.PeriodFrom, periodTo: u.PeriodTo })})`,
-              }))}
-              onChange={chooseUpload}
-              disabled={reading}
-            />
-          )}
           <input
             ref={inputRef}
             type="file"

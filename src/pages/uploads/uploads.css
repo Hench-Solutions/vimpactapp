@@ -256,3 +256,40 @@
   margin: 0;
   font-size: 16px;
 }
+
+/* Reconciliation status colours, beyond good / warn / bad. */
+.status-badge.info {
+  background: color-mix(in srgb, #2563eb 14%, transparent);
+  color: #1d4ed8;
+}
+.status-badge.neutral {
+  background: color-mix(in srgb, var(--ink-soft) 16%, transparent);
+  color: var(--ink);
+}
+.recon-count .status-badge,
+.upl-rows .status-badge {
+  max-width: none;
+}
+
+/* One line of counts, with Download Excel at the right. */
+.recon-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 8px;
+}
+.recon-counts {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 14px;
+  min-width: 0;
+  overflow-x: auto;
+  padding: 2px 0;
+}
+.recon-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}

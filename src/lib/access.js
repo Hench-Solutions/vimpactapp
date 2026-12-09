@@ -1,6 +1,6 @@
 import { createContext, useContext } from "react";
 
-/** The signed-in user's role and pages, as sent by GET /v1/Me. */
+/** The signed-in user's role and pages, as sent by GET /Me. */
 export const AccessContext = createContext(null);
 export const useAccess = () => useContext(AccessContext);
 
