@@ -885,7 +885,7 @@
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
   gap: 12px;
 }
 .page-tiles li {
@@ -901,6 +901,7 @@
   align-items: center;
   gap: 14px;
   padding: 14px 16px;
+  min-height: 92px;
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: var(--surface-radius);
@@ -948,6 +949,11 @@
   font-size: 12.5px;
   line-height: 1.4;
   color: var(--ink-soft);
+  /* Tiles stay the same height whatever a page's description says. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
 .pages-soon {
   display: flex;

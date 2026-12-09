@@ -82,8 +82,14 @@
 .recon-table td {
   padding: 9px 12px;
 }
+/* The headings sit above everything that scrolls under them, the fixed columns included. */
+.recon-table thead th {
+  z-index: 3;
+}
 .recon-table .recon-band th {
+  box-sizing: border-box;
   height: var(--band);
+  line-height: 1;
   padding: 0 12px;
   border-bottom: 0;
   font-size: 10.5px;
@@ -146,7 +152,7 @@
   background: inherit;
 }
 .recon-table thead .recon-stick {
-  z-index: 4;
+  z-index: 5;
   background: var(--table-head-bg);
 }
 .recon-table .recon-band .recon-stick {
@@ -198,5 +204,15 @@
   .recon-summary {
     flex-direction: column;
     align-items: stretch;
+  }
+}
+
+/* On a phone the three fixed columns would fill the screen: they scroll with the rest. */
+@media (max-width: 900px) {
+  .recon-table tbody .recon-stick {
+    position: static;
+  }
+  .recon-table thead .recon-stick {
+    left: auto;
   }
 }
