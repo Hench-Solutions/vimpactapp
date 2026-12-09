@@ -224,6 +224,11 @@ export async function fetchReconciliation(filters) {
   return postJson("/Report/reconciliation", filters);
 }
 
+/** The sums and bank lines behind one invoice's status. */
+export async function fetchReconciliationWorking(bill) {
+  return postJson("/Report/reconciliation/working", { bill });
+}
+
 export async function retryUpload(dumpId) {
   return postJson("/Dump", { Mode: "Retry", DumpId: dumpId });
 }

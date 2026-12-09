@@ -216,3 +216,20 @@
     left: auto;
   }
 }
+
+/* The working popup: the sums, then each payment against the bank. */
+.recon-sum {
+  margin-bottom: 16px;
+}
+/* Wider than a phone: the table scrolls instead of squeezing its columns. */
+.data-table.recon-working-table {
+  table-layout: auto;
+  width: max-content;
+  min-width: 100%;
+}
+.recon-working-table td {
+  vertical-align: top;
+}
+.recon-working-table .recon-mono {
+  white-space: nowrap;
+}

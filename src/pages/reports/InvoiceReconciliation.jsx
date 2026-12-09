@@ -11,6 +11,7 @@ import { useResource } from "../../lib/useResource";
 import { cellText } from "../uploads/uploadFormat";
 import { downloadReconciliation } from "./reconciliationExcel";
 import { STATUSES, statusTone } from "./reconciliationStatus";
+import ReconciliationWorking from "./ReconciliationWorking";
 
 import "../uploads/uploads.css";
 import "./reconciliation.css";
@@ -40,7 +41,7 @@ const columnClass = (c, i, starts) =>
     .join(" ");
 
 /** One cell: the status as a badge, long text cut, the rest as the sheet shows it. */
-function Cell({ row, column }) {
+function Cell({ row, column, onWorking }) {
   const value = row[column.name];
   if (column.name === "Status") return <Status name={value} />;
   if (column.name === "Checks")
@@ -49,6 +50,17 @@ function Cell({ row, column }) {
     return value ?
         <div className="recon-checks recon-mono">{value}</div>
       : null;
+  if (column.name === "BillNo")
+    return (
+      <button
+        type="button"
+        className="btn btn-link upl-open"
+        title="Show how this invoice's status and paid amount were worked out"
+        onClick={() => onWorking(value)}
+      >
+        {value}
+      </button>
+    );
   if (column.name === "Party")
     return (
       <div className="recon-clip" title={value}>
@@ -74,6 +86,7 @@ export default function InvoiceReconciliation() {
     status: get("status"),
   });
   const [needed, setNeeded] = useState("");
+  const [working, setWorking] = useState(null);
   const asked = {
     from: get("from"),
     to: get("to"),
@@ -255,7 +268,7 @@ export default function InvoiceReconciliation() {
                   <tr key={row.BillNo}>
                     {data.columns.map((c, i) => (
                       <td key={c.name} className={columnClass(c, i, starts)}>
-                        <Cell row={row} column={c} />
+                        <Cell row={row} column={c} onWorking={setWorking} />
                       </td>
                     ))}
                   </tr>
@@ -271,6 +284,12 @@ export default function InvoiceReconciliation() {
             onPageSize={(size) => update({ size })}
           />
         </div>
+      )}
+      {working && (
+        <ReconciliationWorking
+          bill={working}
+          onClose={() => setWorking(null)}
+        />
       )}
     </div>
   );
