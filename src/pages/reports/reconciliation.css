@@ -1,0 +1,202 @@
+/* ===================== INVOICE RECONCILIATION ===================== */
+
+/* Status colours beyond good / warn / bad. */
+.status-badge.info {
+  background: color-mix(in srgb, #2563eb 14%, transparent);
+  color: #1d4ed8;
+}
+.status-badge.neutral {
+  background: color-mix(in srgb, var(--ink-soft) 16%, transparent);
+  color: var(--ink);
+}
+.recon-table .status-badge {
+  max-width: none;
+}
+
+/* Counts by status: one line, scrolling sideways when the window is narrow. */
+.recon-summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.recon-counts {
+  display: flex;
+  flex: 1;
+  gap: 8px;
+  min-width: 0;
+  overflow-x: auto;
+  padding: 2px 2px 6px;
+  scrollbar-width: thin;
+}
+.recon-count {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 5px 4px 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  background: color-mix(in srgb, var(--ink-soft) 14%, transparent);
+  color: var(--ink);
+}
+.recon-count b {
+  min-width: 24px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--card) 78%, transparent);
+  font-size: 12.5px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.recon-count.good {
+  background: var(--good-soft);
+  color: var(--brand-green-dark);
+}
+.recon-count.warn {
+  background: var(--warn-soft);
+  color: #8a5300;
+}
+.recon-count.bad {
+  background: var(--crit-soft);
+  color: var(--crit);
+}
+.recon-count.info {
+  background: color-mix(in srgb, #2563eb 14%, transparent);
+  color: #1d4ed8;
+}
+.recon-asof {
+  margin: 0 0 10px;
+}
+
+/* The table: group band over the headings, the invoice stays in view. */
+.recon-table {
+  --band: 30px;
+  font-size: 13px;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.recon-table th,
+.recon-table td {
+  padding: 9px 12px;
+}
+.recon-table .recon-band th {
+  height: var(--band);
+  padding: 0 12px;
+  border-bottom: 0;
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+}
+.recon-table thead tr:nth-child(2) th {
+  top: var(--band);
+  border-bottom: 2px solid var(--table-head-line);
+  white-space: normal;
+  line-height: 1.25;
+  vertical-align: bottom;
+}
+.recon-band-0 {
+  background: color-mix(
+    in srgb,
+    var(--brand-green) 24%,
+    var(--table-head-bg)
+  ) !important;
+}
+.recon-band-1 {
+  background: color-mix(in srgb, #2563eb 20%, var(--table-head-bg)) !important;
+}
+.recon-band-2 {
+  background: color-mix(in srgb, #d97706 22%, var(--table-head-bg)) !important;
+}
+.recon-band-3 {
+  background: color-mix(in srgb, #7c3aed 18%, var(--table-head-bg)) !important;
+}
+.recon-band-4 {
+  background: color-mix(
+    in srgb,
+    var(--ink) 22%,
+    var(--table-head-bg)
+  ) !important;
+}
+.recon-gstart {
+  border-left: 1px solid var(--line);
+}
+.recon-table thead .recon-gstart {
+  border-left-color: color-mix(in srgb, var(--ink) 18%, transparent);
+}
+
+.recon-table tbody tr {
+  background: var(--card);
+}
+.recon-table tbody tr:nth-child(even) {
+  background: color-mix(in srgb, var(--ink) 3.5%, var(--card));
+}
+.recon-table tbody tr:hover {
+  background: color-mix(in srgb, var(--brand-green) 9%, var(--card));
+}
+.recon-table tbody tr:last-child td {
+  border-bottom: 1px solid var(--line);
+}
+
+/* The first three columns stay while the rest scrolls. */
+.recon-table .recon-stick {
+  position: sticky;
+  z-index: 2;
+  background: inherit;
+}
+.recon-table thead .recon-stick {
+  z-index: 4;
+  background: var(--table-head-bg);
+}
+.recon-table .recon-band .recon-stick {
+  background: inherit;
+}
+.recon-table thead tr:nth-child(2) th:not(.recon-stick) {
+  min-width: 96px;
+}
+.recon-table thead .recon-stick {
+  white-space: nowrap;
+}
+.recon-stick-0 {
+  left: 0;
+  min-width: 68px;
+  width: 68px;
+  max-width: 68px;
+}
+.recon-stick-1 {
+  left: 68px;
+  min-width: 116px;
+  width: 116px;
+}
+.recon-stick-2 {
+  left: 184px;
+  min-width: 164px;
+  box-shadow: 1px 0 0 var(--line);
+}
+
+/* Long text is cut with its full value on hover; the checks may wrap. */
+.recon-clip {
+  max-width: 250px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.recon-mono {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 12px;
+}
+.recon-checks {
+  width: max-content;
+  max-width: 380px;
+  white-space: normal;
+  color: #8a5300;
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+
+@media (max-width: 760px) {
+  .recon-summary {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

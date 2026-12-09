@@ -34,9 +34,9 @@
 }
 .lbl-find {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
-  gap: 20px;
+  gap: 24px;
   flex-wrap: wrap;
   background: var(--card);
   border-radius: 14px;
@@ -52,7 +52,34 @@
   margin: 0;
   font-size: 13px;
   color: var(--ink-soft);
-  max-width: 620px;
+  max-width: 520px;
+}
+.lbl-find-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.lbl-find-form .toolbar-field {
+  min-width: 170px;
+}
+.lbl-find-form .btn {
+  min-height: var(--control-height);
+  min-width: 112px;
+}
+.lbl-find-hint {
+  display: block;
+  margin-top: 6px;
+  color: var(--ink-soft);
+}
+@media (max-width: 700px) {
+  .lbl-find-form,
+  .lbl-find-form .toolbar-field {
+    width: 100%;
+  }
+  .lbl-find-form .btn {
+    width: 100%;
+  }
 }
 .lbl-saved-bad {
   color: var(--bad, #b42318) !important;

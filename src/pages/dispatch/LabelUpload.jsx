@@ -23,8 +23,11 @@ export default function LabelUpload({
             Choose the invoice dates and press Search. Invoices from every saved
             sales Excel in those dates are loaded for printing.
           </p>
+          {!dates.from && !dates.to && (
+            <small className="lbl-find-hint">Choose at least one date.</small>
+          )}
         </div>
-        <div className="lbl-upload-actions">
+        <div className="lbl-find-form">
           <div className="toolbar-field">
             <span>Invoice date from</span>
             <DatePicker

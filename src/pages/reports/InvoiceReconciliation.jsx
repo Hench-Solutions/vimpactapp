@@ -13,8 +13,50 @@ import { downloadReconciliation } from "./reconciliationExcel";
 import { STATUSES, statusTone } from "./reconciliationStatus";
 
 import "../uploads/uploads.css";
+import "./reconciliation.css";
 
 const NUMERIC = new Set(["money", "qty"]);
+const STICKY = 3; // invoice date, bill and party stay in view
+
+/** Group titles over their columns: [{ title, span }], from each group's first column. */
+function bands(columns, groups) {
+  const starts = new Map(groups.map(([title, first]) => [first, title]));
+  const result = [];
+  for (const { name } of columns) {
+    if (starts.has(name)) result.push({ title: starts.get(name), span: 0 });
+    result.at(-1).span += 1;
+  }
+  return result;
+}
+
+/** Classes for a column's cells: stays in view, or begins a group. */
+const columnClass = (c, i, starts) =>
+  [
+    NUMERIC.has(c.kind) ? "num" : "",
+    i < STICKY ? `recon-stick recon-stick-${i}` : "",
+    starts.has(c.name) && i > 0 ? "recon-gstart" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+/** One cell: the status as a badge, long text cut, the rest as the sheet shows it. */
+function Cell({ row, column }) {
+  const value = row[column.name];
+  if (column.name === "Status") return <Status name={value} />;
+  if (column.name === "Checks")
+    return value ? <div className="recon-checks">{value}</div> : null;
+  if (column.name === "Utrs")
+    return value ?
+        <div className="recon-checks recon-mono">{value}</div>
+      : null;
+  if (column.name === "Party")
+    return (
+      <div className="recon-clip" title={value}>
+        {value}
+      </div>
+    );
+  return cellText(value, column.kind);
+}
 
 const Status = ({ name }) => (
   <span className={`status-badge ${statusTone(name)}`}>{name}</span>
@@ -68,6 +110,7 @@ export default function InvoiceReconciliation() {
 
   const rows = data?.rows ?? [];
   const shown = paginate(rows, page, pageSize);
+  const starts = new Set((data?.groups ?? []).map(([, first]) => first));
 
   const download = () => {
     setProblem("");
@@ -149,8 +192,12 @@ export default function InvoiceReconciliation() {
           <div className="recon-summary">
             <div className="recon-counts" aria-label="Invoices by status">
               {data.counts.map(({ status, count }) => (
-                <span key={status} className="recon-count">
-                  <Status name={status} /> <b>{count}</b>
+                <span
+                  key={status}
+                  className={`recon-count ${statusTone(status)}`}
+                >
+                  {status}
+                  <b>{count}</b>
                 </span>
               ))}
             </div>
@@ -164,7 +211,7 @@ export default function InvoiceReconciliation() {
             </button>
           </div>
           {data.asOf && (
-            <p className="upl-sub">
+            <p className="upl-sub recon-asof">
               Status as of {formatDate(data.asOf)}, the newest IRN date
               uploaded.
             </p>
@@ -175,14 +222,22 @@ export default function InvoiceReconciliation() {
             role="region"
             aria-label="Invoice reconciliation"
           >
-            <table className="data-table upl-rows">
+            <table className="data-table upl-rows recon-table">
               <thead>
-                <tr>
-                  {data.columns.map((c) => (
+                <tr className="recon-band">
+                  {bands(data.columns, data.groups).map((band, i) => (
                     <th
-                      key={c.name}
-                      className={NUMERIC.has(c.kind) ? "num" : ""}
+                      key={band.title}
+                      colSpan={band.span}
+                      className={`recon-band-${i} ${i > 0 ? "recon-gstart" : ""}`}
                     >
+                      {band.title}
+                    </th>
+                  ))}
+                </tr>
+                <tr>
+                  {data.columns.map((c, i) => (
+                    <th key={c.name} className={columnClass(c, i, starts)}>
                       {c.heading}
                     </th>
                   ))}
@@ -198,16 +253,9 @@ export default function InvoiceReconciliation() {
                 )}
                 {shown.rows.map((row) => (
                   <tr key={row.BillNo}>
-                    {data.columns.map((c) => (
-                      <td
-                        key={c.name}
-                        className={NUMERIC.has(c.kind) ? "num" : ""}
-                      >
-                        {c.name === "Status" ?
-                          <Status name={row.Status} />
-                        : c.name === "Utrs" || c.name === "Checks" ?
-                          <div className="upl-long">{row[c.name]}</div>
-                        : cellText(row[c.name], c.kind)}
+                    {data.columns.map((c, i) => (
+                      <td key={c.name} className={columnClass(c, i, starts)}>
+                        <Cell row={row} column={c} />
                       </td>
                     ))}
                   </tr>
