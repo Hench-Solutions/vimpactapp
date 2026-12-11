@@ -1,14 +1,5 @@
 /* ===================== INVOICE RECONCILIATION ===================== */
 
-/* Status colours beyond good / warn / bad. */
-.status-badge.info {
-  background: color-mix(in srgb, #2563eb 14%, transparent);
-  color: #1d4ed8;
-}
-.status-badge.neutral {
-  background: color-mix(in srgb, var(--ink-soft) 16%, transparent);
-  color: var(--ink);
-}
 .recon-table .status-badge {
   max-width: none;
 }

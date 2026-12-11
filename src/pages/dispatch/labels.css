@@ -269,6 +269,10 @@
 .lbl-table tbody tr {
   cursor: pointer;
 }
+/* A row opens its preview, unless it has errors. */
+.lbl-table tbody tr:not(.row-error) {
+  cursor: pointer;
+}
 .lbl-table tr.row-error {
   background: var(--crit-soft);
   cursor: default;

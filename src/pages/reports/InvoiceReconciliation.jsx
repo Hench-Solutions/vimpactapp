@@ -93,6 +93,12 @@ export default function InvoiceReconciliation() {
     search: get("search"),
     status: get("status"),
   };
+  // Back and Forward change the address: the boxes follow it.
+  const [followed, setFollowed] = useState(JSON.stringify(asked));
+  if (followed !== JSON.stringify(asked)) {
+    setFollowed(JSON.stringify(asked));
+    setDraft(asked);
+  }
   const key = `reconciliation:${JSON.stringify(asked)}`;
   const generated = Object.values(asked).some(Boolean);
   const fetcher = useCallback(

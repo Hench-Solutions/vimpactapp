@@ -4,6 +4,7 @@ const PASS_FIGURES = [
   "Today",
   "Last 7 days",
   "Waiting for invoice",
+  "Pending review",
   "All gate passes",
 ];
 const BAR_HEIGHTS = [35, 60, 20, 80, 40, 95, 55];

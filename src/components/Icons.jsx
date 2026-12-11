@@ -109,3 +109,70 @@ export function LogoutIcon(props) {
     </Icon>
   );
 }
+
+export function TicketIcon(props) {
+  return (
+    <Icon {...props}>
+      <path
+        d="M4 8.5V6.5A1.5 1.5 0 015.5 5h13A1.5 1.5 0 0120 6.5v2a2 2 0 000 4v2a1.5 1.5 0 01-1.5 1.5h-13A1.5 1.5 0 014 14.5v-2a2 2 0 000-4z"
+        {...stroke}
+      />
+      <path d="M9.5 8.5h5M9.5 11.5h3" {...stroke} />
+    </Icon>
+  );
+}
+
+export function UsersIcon(props) {
+  return (
+    <Icon {...props}>
+      <circle cx="9" cy="8.5" r="3" {...stroke} />
+      <path d="M3.5 19c.5-3 2.7-4.5 5.5-4.5s5 1.5 5.5 4.5" {...stroke} />
+      <path d="M15.5 6a3 3 0 010 5.5M17.5 14.6c1.6.6 2.7 2 3 4.4" {...stroke} />
+    </Icon>
+  );
+}
+
+export function ShieldIcon(props) {
+  return (
+    <Icon {...props}>
+      <path
+        d="M12 3.5l7 2.5v5.5c0 4-2.8 7-7 9-4.2-2-7-5-7-9V6l7-2.5z"
+        {...stroke}
+      />
+      <path d="M9 12l2.2 2.2L15.5 10" {...stroke} />
+    </Icon>
+  );
+}
+
+export function TagIcon(props) {
+  return (
+    <Icon {...props}>
+      <path
+        d="M4 12.2V5.5A1.5 1.5 0 015.5 4h6.7a1.5 1.5 0 011.06.44l6.3 6.3a1.5 1.5 0 010 2.12l-6.7 6.7a1.5 1.5 0 01-2.12 0l-6.3-6.3A1.5 1.5 0 014 12.2z"
+        {...stroke}
+      />
+      <circle cx="8.5" cy="8.5" r="1.2" {...stroke} />
+    </Icon>
+  );
+}
+
+export function UploadIcon(props) {
+  return (
+    <Icon {...props}>
+      <path d="M12 15.5V5M8 8.8L12 4.8l4 4" {...stroke} />
+      <path
+        d="M4.5 15v3a1.5 1.5 0 001.5 1.5h12a1.5 1.5 0 001.5-1.5v-3"
+        {...stroke}
+      />
+    </Icon>
+  );
+}
+
+export function ChartIcon(props) {
+  return (
+    <Icon {...props}>
+      <path d="M4.5 4.5v15h15" {...stroke} />
+      <path d="M8.5 15.5v-4M12.5 15.5v-7M16.5 15.5v-5" {...stroke} />
+    </Icon>
+  );
+}

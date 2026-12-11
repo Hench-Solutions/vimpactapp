@@ -4,6 +4,7 @@ import { useAccess } from "../../lib/access";
 import { fetchDashboard } from "../../lib/api";
 import { formatDate } from "../../lib/format";
 import { useResource } from "../../lib/useResource";
+import { invoiceStatusOf } from "../gatepass/invoiceStatus";
 import DashboardSkeleton from "./DashboardSkeleton";
 import WeekChart from "./WeekChart";
 import YourPages from "./YourPages";
@@ -16,6 +17,13 @@ function Stat({ label, value, hint, to, tone }) {
       <span className="stat-hint">{hint}</span>
     </Link>
   );
+}
+
+/** Today's count set against yesterday's, in words. */
+function sinceYesterday(daily) {
+  const gap = daily.at(-1).count - (daily.at(-2)?.count ?? 0);
+  if (gap === 0) return "Same as yesterday";
+  return `${Math.abs(gap)} ${gap > 0 ? "more" : "fewer"} than yesterday`;
 }
 
 export default function Dashboard() {
@@ -80,13 +88,17 @@ export default function Dashboard() {
               <Stat
                 label="Today"
                 value={passes.today}
-                hint="Gate passes captured"
+                hint={sinceYesterday(passes.daily)}
                 to={dayLink(today)}
               />
               <Stat
                 label="Last 7 days"
                 value={passes.last7Days}
-                hint="Including today"
+                hint={
+                  passes.last7Days ?
+                    `About ${Math.max(1, Math.round(passes.last7Days / 7))} a day`
+                  : "None this week"
+                }
                 to={`${entries}?from=${passes.daily[0].date}&to=${today}`}
               />
               <Stat
@@ -99,6 +111,17 @@ export default function Dashboard() {
                 }
                 to={`${entries}?pending=1`}
                 tone={passes.awaitingInvoice ? "attention" : ""}
+              />
+              <Stat
+                label="Pending review"
+                value={passes.pendingReview}
+                hint={
+                  passes.pendingReview ?
+                    "Invoice not matched yet"
+                  : "Nothing to review"
+                }
+                to={`${entries}?pending=review`}
+                tone={passes.pendingReview ? "attention" : ""}
               />
               <Stat
                 label="All gate passes"
@@ -123,10 +146,15 @@ export default function Dashboard() {
         <div className="dash-columns">
           <section className="dash-panel" aria-labelledby="dash-week">
             <h3 id="dash-week">Gate passes, last 7 days</h3>
-            <WeekChart
-              days={passes.daily}
-              onSelect={(day) => navigate(dayLink(day))}
-            />
+            {passes.last7Days === 0 ?
+              <p className="dash-empty-box">
+                No gate passes in the last 7 days.
+              </p>
+            : <WeekChart
+                days={passes.daily}
+                onSelect={(day) => navigate(dayLink(day))}
+              />
+            }
           </section>
 
           <section className="dash-panel" aria-labelledby="dash-recent">
@@ -151,9 +179,9 @@ export default function Dashboard() {
                       {pass.guardName} · {formatDate(pass.createdAt)}
                     </span>
                     <span
-                      className={`status-badge ${pass.invoiceNo ? "good" : "warn"}`}
+                      className={`status-badge ${invoiceStatusOf(pass.invoiceStatus).tone}`}
                     >
-                      {pass.invoiceNo ? "Entered" : "Pending"}
+                      {invoiceStatusOf(pass.invoiceStatus).label}
                     </span>
                   </Link>
                 </li>

@@ -13,7 +13,28 @@ import {
 } from "../../lib/api";
 import { formatDateTime } from "../../lib/format";
 import { invalidate, primeCache, useResource } from "../../lib/useResource";
+import { invoiceStatusOf } from "./invoiceStatus";
 import PhotoViewer from "./PhotoViewer";
+
+/** The result of checking the saved invoice against the Purchase Voucher dump. */
+const INVOICE_CHECK = {
+  verified: {
+    cls: "ok",
+    Icon: CheckIcon,
+    text: "Verified: this invoice number and vendor are in the Purchase Voucher dump.",
+  },
+  review: {
+    cls: "warn",
+    Icon: AlertIcon,
+    text: "Pending review: not found in the Purchase Voucher dump. It is checked again when a purchase file is uploaded.",
+  },
+};
+
+const UNSAVED = {
+  cls: "warn",
+  Icon: AlertIcon,
+  text: "Not saved yet. Save to check this invoice against the Purchase Voucher dump.",
+};
 
 const OCR_BANNER = {
   ok: {
@@ -180,11 +201,16 @@ function GatePassView({ gatePassId, record }) {
   const [imgRetry, setImgRetry] = useState(0);
 
   const [invoice, setInvoice] = useState(() => toForm(record));
+  // What the server has: the check below describes this, not what is being typed.
+  const [savedForm, setSavedForm] = useState(() => toForm(record));
   const [ocrStatus, setOcrStatus] = useState(record.ocrStatus || "pending");
   const [ocrRunning, setOcrRunning] = useState(false);
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [invoiceStatus, setInvoiceStatus] = useState(
+    record.invoiceStatus || "awaiting",
+  );
 
   /** Keep the cached pass in step, and have lists and counts load again. */
   function remember(changes) {
@@ -247,14 +273,21 @@ function GatePassView({ gatePassId, record }) {
     setFormError("");
     setSaving(true);
     try {
-      await saveGatePassInvoice(gatePassId, {
+      const result = await saveGatePassInvoice(gatePassId, {
         InvoiceNo: invoice.invoiceNo.trim() || null,
         InvoiceDate: invoice.invoiceDate || null,
         VendorName: invoice.vendorName.trim() || null,
         Amount: invoice.amount === "" ? null : Number(invoice.amount),
       });
       setOcrStatus("manual");
+      // An API from before the invoice check replies with nothing.
+      const status =
+        result?.invoiceStatus ??
+        (invoice.invoiceNo.trim() ? "review" : "awaiting");
+      setInvoiceStatus(status);
+      setSavedForm(invoice);
       remember({
+        invoiceStatus: status,
         invoiceNo: invoice.invoiceNo.trim() || null,
         invoiceDate: invoice.invoiceDate || null,
         vendorName: invoice.vendorName.trim() || null,
@@ -270,17 +303,34 @@ function GatePassView({ gatePassId, record }) {
     }
   }
 
-  const banner = OCR_BANNER[ocrStatus];
+  // "Saved manually" adds nothing next to the check, which says the pass is saved.
+  const banner =
+    ocrStatus === "manual" && invoiceStatus !== "awaiting" ?
+      null
+    : OCR_BANNER[ocrStatus];
+  const unsaved = Object.keys(invoice).some(
+    (key) => String(invoice[key]).trim() !== String(savedForm[key]).trim(),
+  );
+  const check =
+    unsaved && invoice.invoiceNo.trim() ?
+      UNSAVED
+    : INVOICE_CHECK[invoiceStatus];
 
   return (
     <div className="gpd-page">
-      <button
-        type="button"
-        className="btn btn-link gpd-back"
-        onClick={() => navigate(location.state?.from || "/gatepass/all")}
-      >
-        ← Back to list
-      </button>
+      <div className="gpd-top">
+        <button
+          type="button"
+          className="btn btn-link gpd-back"
+          onClick={() => navigate(location.state?.from || "/gatepass/all")}
+        >
+          ← Back to list
+        </button>
+        {/* Up here so it is seen without scrolling past the photo on a small screen. */}
+        <span className={`status-badge ${invoiceStatusOf(invoiceStatus).tone}`}>
+          {invoiceStatusOf(invoiceStatus).label}
+        </span>
+      </div>
 
       <div className="gpd-layout">
         <div className="gpd-left">
@@ -384,6 +434,13 @@ function GatePassView({ gatePassId, record }) {
             <div className={`gpd-ocr-banner ${banner.cls}`}>
               <banner.Icon size={15} className="gpd-ocr-banner-icon" />
               <span>{banner.text}</span>
+            </div>
+          )}
+
+          {check && (
+            <div className={`gpd-ocr-banner ${check.cls}`}>
+              <check.Icon size={15} className="gpd-ocr-banner-icon" />
+              <span>{check.text}</span>
             </div>
           )}
 

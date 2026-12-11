@@ -2,6 +2,7 @@ import { useCallback, useEffect } from "react";
 
 import { useLocation, useNavigate } from "react-router-dom";
 
+import { CheckIcon } from "../../components/Icons";
 import { ListSkeleton } from "../../components/LoadingState";
 import DatePicker from "../../components/ui/DatePicker";
 import Pagination from "../../components/ui/Pagination";
@@ -11,10 +12,13 @@ import { fetchGatePassPage } from "../../lib/api";
 import { formatDate } from "../../lib/format";
 import { useListParams } from "../../lib/useListParams";
 import { primeCache, useResource } from "../../lib/useResource";
+import { invoiceStatusOf } from "./invoiceStatus";
 
 const INVOICE_OPTIONS = [
   { value: "", label: "All" },
   { value: "1", label: "Waiting for invoice" },
+  { value: "review", label: "Pending review" },
+  { value: "verified", label: "Verified" },
 ];
 
 const HEADINGS = [
@@ -27,10 +31,18 @@ const HEADINGS = [
   "Action",
 ];
 
-function InvoiceBadge({ invoiceNo }) {
-  return invoiceNo ?
-      <span className="status-badge good">{invoiceNo}</span>
-    : <span className="status-badge warn">Pending</span>;
+/** Where the invoice stands, with its number once there is one. */
+function InvoiceBadge({ row }) {
+  const { tone, label } = invoiceStatusOf(row.invoiceStatus);
+  return (
+    <span className="gp-invoice">
+      <span className={`status-badge ${tone}`}>
+        {row.invoiceStatus === "verified" && <CheckIcon size={13} />}
+        {label}
+      </span>
+      {row.invoiceNo && <span className="mono">{row.invoiceNo}</span>}
+    </span>
+  );
 }
 
 export default function AllEntries() {
@@ -186,14 +198,17 @@ export default function AllEntries() {
                   </tr>
                 )}
                 {rows.map((row, i) => (
-                  <tr key={row.gatePassId}>
+                  <tr
+                    key={row.gatePassId}
+                    className={`gp-row-${row.invoiceStatus}`}
+                  >
                     <td>{firstNumber + i}</td>
                     <td className="mono">{row.gatePassNo}</td>
                     <td>{formatDate(row.createdAt)}</td>
                     <td>{row.guardName}</td>
                     <td>{row.photoCount}</td>
                     <td>
-                      <InvoiceBadge invoiceNo={row.invoiceNo} />
+                      <InvoiceBadge row={row} />
                     </td>
                     <td>{viewButton(row, "btn-sm")}</td>
                   </tr>
@@ -205,10 +220,13 @@ export default function AllEntries() {
           <div className="mobile-card-list">
             {rows.length === 0 && <p className="table-empty">{emptyText}</p>}
             {rows.map((row) => (
-              <article className="mobile-card" key={row.gatePassId}>
+              <article
+                className={`mobile-card gp-row-${row.invoiceStatus}`}
+                key={row.gatePassId}
+              >
                 <div className="mobile-card-top">
                   <span className="mono mobile-card-id">{row.gatePassNo}</span>
-                  <InvoiceBadge invoiceNo={row.invoiceNo} />
+                  <InvoiceBadge row={row} />
                 </div>
                 <dl className="mobile-card-meta">
                   <div>

@@ -106,6 +106,19 @@ a {
 button {
   font-family: inherit;
 }
+/* Anything that can be pressed shows a hand; what cannot be pressed now, a stop. */
+button:not(:disabled),
+[role="button"],
+select,
+summary,
+label:has(input[type="checkbox"], input[type="radio"]),
+input[type="file"] {
+  cursor: pointer;
+}
+button:disabled,
+[aria-disabled="true"] {
+  cursor: not-allowed;
+}
 
 :focus-visible {
   outline: 2px solid var(--focus-color);

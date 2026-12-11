@@ -885,14 +885,14 @@
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  /* Equal columns and equal rows; a short last row stays on the left. */
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr));
+  grid-auto-rows: 1fr;
   gap: 12px;
 }
 .page-tiles li {
   display: flex;
   min-width: 0;
-  /* A role with only one or two pages should not get banner-wide tiles. */
-  max-width: 520px;
 }
 .page-tile {
   flex: 1;
@@ -901,17 +901,38 @@
   align-items: center;
   gap: 14px;
   padding: 14px 16px;
-  min-height: 92px;
+  min-height: 84px;
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: var(--surface-radius);
   box-shadow: var(--shadow);
   color: var(--ink-faint);
-  transition: border-color 0.15s ease;
+  transition:
+    border-color 0.15s ease,
+    transform 0.15s ease;
 }
 .page-tile:hover {
   border-color: var(--brand-green);
   color: var(--brand-green-dark);
+  transform: translateY(-1px);
+}
+/* A page not ready yet: quieter, and says so. */
+.page-tile.soon {
+  background: transparent;
+  border-style: dashed;
+  box-shadow: none;
+}
+.page-tile.soon .page-tile-mark,
+.page-tile.soon .page-tile-text {
+  opacity: 0.6;
+}
+.page-tile-soon {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--paper-sunk);
+  color: var(--ink-soft);
+  font-size: 11px;
+  font-weight: 700;
 }
 .page-tile:focus-visible {
   outline: 2px solid var(--focus-color);
@@ -935,11 +956,6 @@
   min-width: 0;
   overflow-wrap: break-word;
 }
-.page-tile-section {
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--ink-faint);
-}
 .page-tile-title {
   font-size: 15px;
   font-weight: 800;
@@ -955,38 +971,6 @@
   -webkit-line-clamp: 2;
   overflow: hidden;
 }
-.pages-soon {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px 12px;
-  margin-top: 14px;
-  font-size: 12.5px;
-  font-weight: 700;
-  color: var(--ink-faint);
-}
-.pages-soon ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.pages-soon a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 34px;
-  padding: 0 14px;
-  border: 1px dashed var(--line);
-  border-radius: 999px;
-  color: var(--ink-soft);
-}
-.pages-soon a:hover {
-  border-color: var(--brand-green);
-  color: var(--ink);
-}
-
 /* ===================== COMING SOON ===================== */
 .coming-soon {
   display: flex;
@@ -1461,6 +1445,10 @@
 .gpd-ocr-banner.ok {
   background: var(--good-soft);
   color: var(--good);
+}
+.gpd-ocr-banner.warn {
+  background: var(--warn-soft);
+  color: #8a5300;
 }
 
 /* ===================== TAG-VOUCHER MODAL ===================== */
@@ -2016,6 +2004,20 @@
   background: var(--warn-soft);
   color: #8a5300;
 }
+/* Status colours beyond good / warn / bad. */
+.status-badge.info {
+  background: color-mix(in srgb, #2563eb 14%, transparent);
+  color: #1d4ed8;
+}
+.status-badge.neutral {
+  background: color-mix(in srgb, var(--ink-soft) 16%, transparent);
+  color: var(--ink);
+}
+.status-badge.muted {
+  background: transparent;
+  border: 1px dashed var(--ink-faint);
+  color: var(--ink-soft);
+}
 
 /* ---------- Dashboard ---------- */
 .dash-header {
@@ -2134,6 +2136,19 @@ a.stat:hover {
   margin: 0;
   color: var(--ink-faint);
 }
+/* A panel with nothing in it says so in a quiet box, not a blank gap. */
+.dash-empty-box {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  min-height: 160px;
+  margin: 0;
+  padding: 16px;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  color: var(--ink-faint);
+  text-align: center;
+}
 .dash-recent {
   list-style: none;
   margin: 0;
@@ -2215,9 +2230,15 @@ a.stat:hover {
 }
 .week-bar {
   width: min(24px, 60%);
-  background: var(--brand-green);
+  /* Earlier days are softer, so today stands out. */
+  background: color-mix(in srgb, var(--brand-green) 55%, var(--card));
+  transition: background 0.15s ease;
   border-radius: 4px 4px 0 0;
   flex-shrink: 1;
+}
+.week-day.today .week-bar,
+.week-day:hover .week-bar {
+  background: var(--brand-green);
 }
 .week-value {
   font-size: 12px;
@@ -2320,4 +2341,49 @@ a.stat:hover {
 .connection-banner p {
   margin: 0;
   flex: 1 1 260px;
+}
+
+/* Gate pass list: a verified row is green, one to review has an amber edge. */
+.data-table tr.gp-row-verified td {
+  background: var(--good-soft);
+}
+.data-table tr.gp-row-verified:hover td {
+  background: color-mix(in srgb, var(--good) 20%, var(--card));
+}
+.data-table tr.gp-row-verified td:first-child {
+  box-shadow: inset 4px 0 0 var(--good);
+}
+.data-table tr.gp-row-review td:first-child {
+  box-shadow: inset 4px 0 0 #e0932e;
+}
+.mobile-card.gp-row-verified {
+  background: var(--good-soft);
+  box-shadow: inset 4px 0 0 var(--good);
+}
+.mobile-card.gp-row-review {
+  box-shadow: inset 4px 0 0 #e0932e;
+}
+.gp-invoice .status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Gate pass list: the invoice status, then its number. */
+.gp-invoice {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+.gp-invoice .mono {
+  font-size: 12.5px;
+}
+
+/* Gate pass detail: the way back, and the invoice status beside it. */
+.gpd-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
