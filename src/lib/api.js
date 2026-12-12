@@ -165,6 +165,14 @@ export async function saveGatePassInvoice(gatePassId, fields) {
   });
 }
 
+/** Purchase vouchers that could be a gate pass's invoice. */
+export async function searchPurchases(invoiceNo, vendorName) {
+  return postJson("/GatePass/purchases", {
+    InvoiceNo: invoiceNo,
+    VendorName: vendorName,
+  });
+}
+
 export async function fetchUploadTypes() {
   return unwrap(await send("/Dump/types"));
 }

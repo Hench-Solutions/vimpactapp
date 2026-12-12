@@ -113,12 +113,12 @@ export default function Dashboard() {
                 tone={passes.awaitingInvoice ? "attention" : ""}
               />
               <Stat
-                label="Pending review"
+                label="Not tagged"
                 value={passes.pendingReview}
                 hint={
                   passes.pendingReview ?
-                    "Invoice not matched yet"
-                  : "Nothing to review"
+                    "Invoice entered, not in BUSY"
+                  : "All entered ones are tagged"
                 }
                 to={`${entries}?pending=review`}
                 tone={passes.pendingReview ? "attention" : ""}

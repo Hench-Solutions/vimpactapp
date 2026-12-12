@@ -16,9 +16,10 @@ import { invoiceStatusOf } from "./invoiceStatus";
 
 const INVOICE_OPTIONS = [
   { value: "", label: "All" },
+  { value: "verified", label: "Tagged with BUSY" },
+  { value: "untagged", label: "Un-tagged" },
   { value: "1", label: "Waiting for invoice" },
-  { value: "review", label: "Pending review" },
-  { value: "verified", label: "Verified" },
+  { value: "review", label: "Invoice entered, un-tagged" },
 ];
 
 const HEADINGS = [

@@ -1431,6 +1431,49 @@
   color: var(--ink-soft);
 }
 
+/* Invoice number with its Purchase Register search, and the matches. */
+.gpd-search-row {
+  display: flex;
+  gap: 8px;
+}
+.gpd-search-row input {
+  flex: 1;
+  min-width: 0;
+}
+.gpd-hint {
+  font-weight: 500;
+  color: var(--ink-faint);
+}
+.pur-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.pur-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.pur-row.picked {
+  border-color: var(--brand-green);
+  background: var(--brand-green-soft);
+}
+.pur-who {
+  display: grid;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+.pur-who span {
+  font-size: 12.5px;
+  color: var(--ink-soft);
+}
+
 .gpd-ocr-banner {
   font-size: 12.5px;
   font-weight: 600;

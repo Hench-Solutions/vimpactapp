@@ -15,25 +15,26 @@ import { formatDateTime } from "../../lib/format";
 import { invalidate, primeCache, useResource } from "../../lib/useResource";
 import { invoiceStatusOf } from "./invoiceStatus";
 import PhotoViewer from "./PhotoViewer";
+import PurchaseSearch from "./PurchaseSearch";
 
 /** The result of checking the saved invoice against the Purchase Voucher dump. */
 const INVOICE_CHECK = {
   verified: {
     cls: "ok",
     Icon: CheckIcon,
-    text: "Verified: this invoice number and vendor are in the Purchase Voucher dump.",
+    text: "Tagged with BUSY: this invoice is in the Purchase Register.",
   },
   review: {
     cls: "warn",
     Icon: AlertIcon,
-    text: "Pending review: not found in the Purchase Voucher dump. It is checked again when a purchase file is uploaded.",
+    text: "Un-tagged: not found in the Purchase Register. Use the search button to pick the invoice.",
   },
 };
 
 const UNSAVED = {
   cls: "warn",
   Icon: AlertIcon,
-  text: "Not saved yet. Save to check this invoice against the Purchase Voucher dump.",
+  text: "Not saved yet. Save to check this invoice against the Purchase Register.",
 };
 
 const OCR_BANNER = {
@@ -208,6 +209,7 @@ function GatePassView({ gatePassId, record }) {
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [searching, setSearching] = useState(false);
   const [invoiceStatus, setInvoiceStatus] = useState(
     record.invoiceStatus || "awaiting",
   );
@@ -268,8 +270,25 @@ function GatePassView({ gatePassId, record }) {
     setInvoice((prev) => ({ ...prev, [field]: value }));
   }
 
-  async function handleSave(e) {
+  function handleSave(e) {
     e.preventDefault();
+    save(invoice);
+  }
+
+  /** The voucher's number and supplier tag the pass; date and amount fill blanks only. */
+  function tagVoucher(voucher) {
+    const tagged = {
+      invoiceNo: voucher.billNo,
+      vendorName: voucher.supplier,
+      invoiceDate: invoice.invoiceDate || voucher.date || "",
+      amount: invoice.amount === "" ? voucher.total : invoice.amount,
+    };
+    setSearching(false);
+    setInvoice(tagged);
+    save(tagged);
+  }
+
+  async function save(invoice) {
     setFormError("");
     setSaving(true);
     try {
@@ -446,12 +465,31 @@ function GatePassView({ gatePassId, record }) {
 
           <div className="gpd-field">
             <span>Invoice No.</span>
-            <input
-              type="text"
-              value={invoice.invoiceNo}
-              maxLength={50}
-              onChange={(e) => set("invoiceNo", e.target.value)}
-            />
+            <div className="gpd-search-row">
+              <input
+                type="text"
+                aria-label="Invoice number"
+                value={invoice.invoiceNo}
+                maxLength={50}
+                onChange={(e) => set("invoiceNo", e.target.value)}
+              />
+              <button
+                type="button"
+                className="btn btn-secondary"
+                title="Find in Purchase Register"
+                aria-label="Find in Purchase Register"
+                disabled={
+                  saving ||
+                  !(invoice.invoiceNo.trim() || invoice.vendorName.trim())
+                }
+                onClick={() => setSearching(true)}
+              >
+                <SearchIcon size={18} />
+              </button>
+            </div>
+            <span className="gpd-hint">
+              Type the number or vendor name, then search the Purchase Register.
+            </span>
           </div>
           <div className="gpd-field">
             <span>Invoice Date</span>
@@ -502,6 +540,14 @@ function GatePassView({ gatePassId, record }) {
           </button>
         </form>
       </div>
+      {searching && (
+        <PurchaseSearch
+          invoiceNo={invoice.invoiceNo.trim()}
+          vendorName={invoice.vendorName.trim()}
+          onPick={tagVoucher}
+          onClose={() => setSearching(false)}
+        />
+      )}
     </div>
   );
 }
