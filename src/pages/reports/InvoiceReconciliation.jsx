@@ -236,6 +236,7 @@ export default function InvoiceReconciliation() {
         <div aria-busy={refreshing}>
           <ReconciliationSummary
             counts={data.counts}
+            today={data.today && formatDate(data.today)}
             asOf={data.asOf && formatDate(data.asOf)}
             selected={asked.status}
             onSelect={pickStatus}

@@ -11,6 +11,7 @@ import { statusTone } from "./reconciliationStatus";
  */
 export default function ReconciliationSummary({
   counts,
+  today,
   asOf,
   selected,
   onSelect,
@@ -71,9 +72,10 @@ export default function ReconciliationSummary({
           )}
         </dl>
         <div className="recon-end">
-          {asOf && (
-            <span title="The newest IRN date uploaded">As of {asOf}</span>
-          )}
+          <span title="Days are counted to today. The files may not reach that far.">
+            {today && `As of ${today}`}
+            {asOf && ` · IRN file up to ${asOf}`}
+          </span>
           {children}
         </div>
       </header>

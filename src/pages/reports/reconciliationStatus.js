@@ -6,9 +6,6 @@ export const STATUSES = [
   "Payment Due",
   "Awaiting IRN",
   "IRN Pending",
-  "IRN missing (> 12 days)",
-  "IRN Pending Reconciliation",
-  "IRN Receiving In Progress",
 ];
 
 const TONES = {
@@ -18,7 +15,6 @@ const TONES = {
   "Payment Due": "warn",
   "Awaiting IRN": "neutral",
   "IRN Pending": "warn",
-  "IRN missing (> 12 days)": "bad",
 };
 
 /** Any other IRN status Flipkart reports is a wait, shown like a payment wait. */

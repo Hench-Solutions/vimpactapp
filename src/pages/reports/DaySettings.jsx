@@ -10,11 +10,10 @@ const FIELDS = [
     key: "irnDays",
     label: "Waiting for IRN",
     from: "counted from the invoice date",
-    max: 11,
+    max: 365,
     steps: (n) => [
       ["Awaiting IRN", `0–${n} days`],
-      ["IRN Pending", `${n + 1}–12 days`],
-      ["IRN missing (> 12 days)", "13+ days"],
+      ["IRN Pending", `${n + 1}+ days`],
     ],
   },
   {
