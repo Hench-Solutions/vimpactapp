@@ -1,3 +1,5 @@
+import { STATUSES } from "./reconciliationStatus.js";
+
 // The reconciliation as the client lays it out: group titles, headings, rows.
 const SHEET = "Invoice Reconciliation";
 const WIDE = new Set(["Party", "Utrs", "Checks"]);
@@ -31,7 +33,17 @@ export function reconciliationSheet(XLSX, { columns, groups, rows }) {
  * Total (added in paise, so no rounding creeps in), and Fully paid apart.
  */
 export function splitSummary(counts) {
-  const open = counts.filter((c) => c.status !== "Fully paid");
+  // Every usual status gets a line, with 0 when no invoice has it.
+  const usual = STATUSES.map(
+    (status) =>
+      counts.find((c) => c.status === status) ?? {
+        status,
+        count: 0,
+        amount: 0,
+      },
+  );
+  const others = counts.filter((c) => !STATUSES.includes(c.status));
+  const open = [...usual, ...others].filter((c) => c.status !== "Fully paid");
   return {
     open,
     paid: counts.find((c) => c.status === "Fully paid"),

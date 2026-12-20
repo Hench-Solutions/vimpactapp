@@ -150,8 +150,12 @@
   border-radius: 50%;
   background: var(--tone);
 }
-.recon-totals .recon-name:hover {
+.recon-totals .recon-name:hover:enabled {
   text-decoration: underline;
+}
+.recon-totals .recon-name:disabled {
+  color: var(--ink-faint);
+  cursor: default;
 }
 .recon-name.good {
   --tone: var(--good);

@@ -27,6 +27,7 @@ export default function ReconciliationSummary({
           type="button"
           className={`recon-name ${statusTone(status)}`}
           aria-pressed={status === selected}
+          disabled={!count && status !== selected}
           onClick={() => onSelect(status)}
         >
           {status}
