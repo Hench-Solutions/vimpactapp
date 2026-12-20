@@ -7,11 +7,14 @@ import { fetchReconciliation } from "../../lib/api";
 import { formatDate } from "../../lib/format";
 import { paginate } from "../../lib/paginate";
 import { useListParams } from "../../lib/useListParams";
-import { useResource } from "../../lib/useResource";
+import { invalidate, useResource } from "../../lib/useResource";
 import { cellText } from "../uploads/uploadFormat";
+import DaySettings from "./DaySettings";
 import { downloadReconciliation } from "./reconciliationExcel";
 import { STATUSES, statusTone } from "./reconciliationStatus";
+import ReconciliationSummary from "./ReconciliationSummary";
 import ReconciliationWorking from "./ReconciliationWorking";
+import ReportLoader from "./ReportLoader";
 
 import "../uploads/uploads.css";
 import "./reconciliation.css";
@@ -87,6 +90,7 @@ export default function InvoiceReconciliation() {
   });
   const [needed, setNeeded] = useState("");
   const [working, setWorking] = useState(null);
+  const [setting, setSetting] = useState(false);
   const asked = {
     from: get("from"),
     to: get("to"),
@@ -101,10 +105,15 @@ export default function InvoiceReconciliation() {
   }
   const key = `reconciliation:${JSON.stringify(asked)}`;
   const generated = Object.values(asked).some(Boolean);
+  // True from pressing Generate until its report arrives. A status chosen in
+  // the summary, or a quiet refresh, keeps what is on screen instead.
+  const [running, setRunning] = useState(false);
   const fetcher = useCallback(
     () =>
       generated ?
-        fetchReconciliation(JSON.parse(key.slice("reconciliation:".length)))
+        fetchReconciliation(
+          JSON.parse(key.slice("reconciliation:".length)),
+        ).finally(() => setRunning(false))
       : Promise.resolve(null),
     [key, generated],
   );
@@ -113,6 +122,7 @@ export default function InvoiceReconciliation() {
     fetcher,
     { keepPrevious: true },
   );
+  const busy = generated && (running || loading);
 
   function generate() {
     if (!Object.values(draft).some((value) => value.trim())) {
@@ -123,8 +133,20 @@ export default function InvoiceReconciliation() {
     const same = Object.keys(draft).every(
       (name) => draft[name] === asked[name],
     );
+    setRunning(true);
     if (same) reload();
-    else update(draft);
+    else {
+      // Even a report made moments ago is made again.
+      invalidate(`reconciliation:${JSON.stringify(draft)}`);
+      update(draft);
+    }
+  }
+
+  // A status in the summary narrows the report; pressed again it shows all,
+  // unless the status is the only thing that was asked for.
+  function pickStatus(status) {
+    const others = asked.from || asked.to || asked.search;
+    update({ status: asked.status === status && others ? "" : status });
   }
 
   const rows = data?.rows ?? [];
@@ -187,8 +209,15 @@ export default function InvoiceReconciliation() {
             onChange={(to) => setDraft({ ...draft, to })}
           />
         </div>
-        <button type="submit" className="btn btn-primary" disabled={refreshing}>
-          {refreshing ? "Generating…" : "Generate"}
+        <button type="submit" className="btn btn-primary" disabled={busy}>
+          {busy ? "Generating…" : "Generate"}
+        </button>
+        <button
+          type="button"
+          className="btn btn-secondary"
+          onClick={() => setSetting(true)}
+        >
+          Settings
         </button>
       </form>
 
@@ -202,24 +231,15 @@ export default function InvoiceReconciliation() {
           Choose a date range, a status or enter some text, then press Generate.
         </p>
       )}
-      {generated && loading && <p role="status">Generating the report…</p>}
-      {generated && data && (
-        <div
-          className={refreshing ? "is-refreshing" : ""}
-          aria-busy={refreshing}
-        >
-          <div className="recon-summary">
-            <div className="recon-counts" aria-label="Invoices by status">
-              {data.counts.map(({ status, count }) => (
-                <span
-                  key={status}
-                  className={`recon-count ${statusTone(status)}`}
-                >
-                  {status}
-                  <b>{count}</b>
-                </span>
-              ))}
-            </div>
+      {busy && <ReportLoader />}
+      {generated && data && !busy && (
+        <div aria-busy={refreshing}>
+          <ReconciliationSummary
+            counts={data.counts}
+            asOf={data.asOf && formatDate(data.asOf)}
+            selected={asked.status}
+            onSelect={pickStatus}
+          >
             <button
               type="button"
               className="btn btn-primary"
@@ -228,13 +248,7 @@ export default function InvoiceReconciliation() {
             >
               Download Excel
             </button>
-          </div>
-          {data.asOf && (
-            <p className="upl-sub recon-asof">
-              Status as of {formatDate(data.asOf)}, the newest IRN date
-              uploaded.
-            </p>
-          )}
+          </ReconciliationSummary>
           <div
             className="table-wrap upl-rows-wrap"
             tabIndex={0}
@@ -290,6 +304,16 @@ export default function InvoiceReconciliation() {
             onPageSize={(size) => update({ size })}
           />
         </div>
+      )}
+      {setting && (
+        <DaySettings
+          onClose={() => setSetting(false)}
+          onSaved={() => {
+            setSetting(false);
+            // The statuses on screen were worked out with the old limits.
+            if (generated) reload();
+          }}
+        />
       )}
       {working && (
         <ReconciliationWorking

@@ -232,6 +232,15 @@ export async function fetchReconciliation(filters) {
   return postJson("/Report/reconciliation", filters);
 }
 
+/** { irnDays, paymentDays }: how long a wait is before it is pending or due. */
+export async function fetchReportSettings() {
+  return unwrap(await send("/Report/settings"));
+}
+
+export async function saveReportSettings(settings) {
+  return postJson("/Report/settings", settings);
+}
+
 /** The sums and bank lines behind one invoice's status. */
 export async function fetchReconciliationWorking(bill) {
   return postJson("/Report/reconciliation/working", { bill });

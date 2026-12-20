@@ -5,61 +5,199 @@
 }
 
 /* Counts by status: one line, scrolling sideways when the window is narrow. */
-.recon-summary {
+/* The summary table: as wide as the filters and the report, in compact rows. */
+.recon-card {
+  margin-bottom: 12px;
+  overflow: hidden;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--surface-radius);
+  box-shadow: var(--shadow);
+}
+/* One line: open the table, the figures that matter, then the file. */
+.recon-card header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 28px;
+  padding: 10px 16px;
+}
+.recon-toggle {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-bottom: 10px;
-}
-.recon-counts {
-  display: flex;
-  flex: 1;
-  gap: 8px;
-  min-width: 0;
-  overflow-x: auto;
-  padding: 2px 2px 6px;
-  scrollbar-width: thin;
-}
-.recon-count {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 5px 4px 12px;
-  border-radius: 999px;
-  font-size: 12.5px;
-  font-weight: 700;
-  white-space: nowrap;
-  background: color-mix(in srgb, var(--ink-soft) 14%, transparent);
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
   color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
-.recon-count b {
-  min-width: 24px;
-  padding: 1px 8px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--card) 78%, transparent);
-  font-size: 12.5px;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
+.recon-toggle > span:last-child {
+  display: grid;
 }
-.recon-count.good {
-  background: var(--good-soft);
+.recon-toggle b {
+  font-size: 15px;
+}
+.recon-toggle small {
+  color: var(--brand-green-dark);
+  font-size: 12px;
+  font-weight: 600;
+}
+.recon-chevron {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--brand-green-soft);
   color: var(--brand-green-dark);
 }
-.recon-count.warn {
-  background: var(--warn-soft);
-  color: #8a5300;
+.recon-chevron svg {
+  transform: rotate(-90deg);
+  transition: transform 0.15s ease;
 }
-.recon-count.bad {
-  background: var(--crit-soft);
-  color: var(--crit);
+.recon-toggle[aria-expanded="true"] .recon-chevron svg {
+  transform: none;
 }
-.recon-count.info {
-  background: color-mix(in srgb, #2563eb 14%, transparent);
-  color: #1d4ed8;
+.recon-figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  margin: 0;
 }
-.recon-asof {
-  margin: 0 0 10px;
+.recon-figures > div {
+  padding-left: 28px;
+  border-left: 1px solid var(--line);
+}
+.recon-figures dt {
+  color: var(--ink-faint);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.recon-figures dd {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.recon-figures .recon-paid {
+  color: var(--brand-green-dark);
+}
+.recon-end {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-left: auto;
+  color: var(--ink-faint);
+  font-size: 12.5px;
+}
+@media (max-width: 600px) {
+  .recon-figures {
+    width: 100%;
+    gap: 8px 16px;
+  }
+  .recon-figures > div {
+    padding: 0;
+    border: 0;
+  }
+  .recon-end {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+.data-table.recon-totals[hidden] {
+  display: none;
+}
+.data-table.recon-totals th,
+.data-table.recon-totals td {
+  padding: 3px 16px;
+}
+.recon-totals th:first-child {
+  width: 28%;
+}
+.recon-totals th:nth-child(2) {
+  width: 30%;
+}
+.recon-totals th + th,
+.recon-totals td + td {
+  border-left: 1px solid var(--line);
+}
+.recon-totals .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.recon-totals .recon-name {
+  --tone: var(--ink-faint);
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.recon-name::before {
+  content: "";
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--tone);
+}
+.recon-totals .recon-name:hover {
+  text-decoration: underline;
+}
+.recon-name.good {
+  --tone: var(--good);
+}
+.recon-name.warn {
+  --tone: #e0932e;
+}
+.recon-name.bad {
+  --tone: var(--crit);
+}
+.recon-name.info {
+  --tone: #2563eb;
+}
+.recon-totals tr.picked td {
+  background: var(--brand-green-soft);
+}
+.recon-totals .recon-total td {
+  border-top: 2px solid var(--brand-green);
+  background: color-mix(in srgb, var(--brand-green) 14%, var(--card));
+  font-size: 15px;
+  font-weight: 800;
+}
+@media (max-width: 600px) {
+  .data-table.recon-totals th,
+  .data-table.recon-totals td {
+    padding: 6px 4px;
+    font-size: 11.5px;
+  }
+  .recon-totals .recon-name {
+    gap: 6px;
+  }
+  .recon-totals th {
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  .recon-totals .recon-total td {
+    font-size: 13px;
+  }
+  /* Columns take what their figures need. */
+  .data-table.recon-totals {
+    table-layout: auto;
+  }
+  .recon-totals th:first-child,
+  .recon-totals th:nth-child(2) {
+    width: auto;
+  }
 }
 
 /* The table: group band over the headings, the invoice stays in view. */
@@ -223,4 +361,158 @@
 }
 .recon-working-table .recon-mono {
   white-space: nowrap;
+}
+
+/* The day limits popup: one box per wait, with what the number does. */
+.tag-modal.recon-settings {
+  display: grid;
+  gap: 12px;
+  max-width: 480px;
+}
+.recon-settings .tag-modal-sub,
+.recon-settings .tag-modal-actions {
+  margin: 0;
+}
+.day-field {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.day-field label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.day-field label > span:first-child {
+  display: grid;
+}
+.day-field label small {
+  color: var(--ink-faint);
+  font-size: 12px;
+}
+.day-input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+.day-input .control {
+  width: 76px;
+  text-align: center;
+  font-size: 17px;
+  font-weight: 800;
+}
+.day-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 0 0;
+  border-top: 1px dashed var(--line);
+  list-style: none;
+}
+.day-steps li {
+  display: grid;
+  justify-items: start;
+  gap: 3px;
+}
+.day-steps li + li {
+  padding-left: 8px;
+  border-left: 1px solid var(--line);
+}
+.day-steps small {
+  color: var(--ink-soft);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+.day-note {
+  margin: 0;
+  color: var(--crit);
+  font-size: 12.5px;
+}
+
+/* While the report is made: its steps, then the shape of what is coming. */
+.recon-progress {
+  display: grid;
+  gap: 12px;
+  padding: 16px 18px;
+}
+.recon-bar {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--brand-green-soft);
+}
+.recon-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--brand-green);
+  transition: width 0.8s ease;
+}
+.recon-progress ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.recon-progress li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-faint);
+  font-size: 13px;
+}
+.recon-progress li.done {
+  color: var(--ink-soft);
+}
+.recon-progress li.now {
+  color: var(--ink);
+  font-weight: 700;
+}
+.recon-mark {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+}
+.done .recon-mark {
+  border-color: var(--brand-green);
+  background: var(--brand-green);
+  color: #fff;
+}
+.now .recon-mark {
+  border-color: var(--brand-green-soft);
+  border-top-color: var(--brand-green);
+  animation: recon-spin 0.8s linear infinite;
+}
+@keyframes recon-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.recon-bones > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 18px;
+}
+.recon-bones > div + div {
+  border-top: 1px solid var(--line);
+}
+@media (prefers-reduced-motion: reduce) {
+  .now .recon-mark {
+    animation: none;
+  }
+  .recon-bar span {
+    transition: none;
+  }
 }

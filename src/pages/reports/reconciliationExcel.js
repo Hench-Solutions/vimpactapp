@@ -26,6 +26,37 @@ export function reconciliationSheet(XLSX, { columns, groups, rows }) {
   return sheet;
 }
 
+/**
+ * As the client lays the summary out: the statuses still open with their Grand
+ * Total (added in paise, so no rounding creeps in), and Fully paid apart.
+ */
+export function splitSummary(counts) {
+  const open = counts.filter((c) => c.status !== "Fully paid");
+  return {
+    open,
+    paid: counts.find((c) => c.status === "Fully paid"),
+    total: {
+      count: open.reduce((sum, c) => sum + c.count, 0),
+      amount:
+        open.reduce((sum, c) => sum + Math.round(c.amount * 100), 0) / 100,
+    },
+  };
+}
+
+export function summarySheet(XLSX, counts) {
+  const money = (value) => ({ t: "n", v: value, z: "#,##0.00" });
+  const { open, paid, total } = splitSummary(counts);
+  const line = (name, c) => [name, c.count, money(c.amount)];
+  const sheet = XLSX.utils.aoa_to_sheet([
+    ["Status", "No. of Invoice(s)", "Invoice Amount"],
+    ...open.map((c) => line(c.status, c)),
+    line("Grand Total", total),
+    ...(paid ? [[], line("Fully paid (not in the total)", paid)] : []),
+  ]);
+  sheet["!cols"] = [{ wch: 32 }, { wch: 18 }, { wch: 18 }];
+  return sheet;
+}
+
 export async function downloadReconciliation(report, rows) {
   const XLSX = await import("xlsx");
   const book = XLSX.utils.book_new();
@@ -33,6 +64,11 @@ export async function downloadReconciliation(report, rows) {
     book,
     reconciliationSheet(XLSX, { ...report, rows }),
     SHEET,
+  );
+  XLSX.utils.book_append_sheet(
+    book,
+    summarySheet(XLSX, report.counts),
+    "Summary",
   );
   XLSX.writeFile(book, `Reconciliation ${report.asOf ?? ""}.xlsx`.trim());
 }
