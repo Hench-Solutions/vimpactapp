@@ -1,6 +1,10 @@
 import { useCallback, useState } from "react";
 
+import { Link } from "react-router-dom";
+
+import { ChartIcon } from "../../components/Icons";
 import DatePicker from "../../components/ui/DatePicker";
+import EmptyState from "../../components/ui/EmptyState";
 import Pagination from "../../components/ui/Pagination";
 import Select from "../../components/ui/Select";
 import { fetchReconciliation } from "../../lib/api";
@@ -232,7 +236,20 @@ export default function InvoiceReconciliation() {
         </p>
       )}
       {busy && <ReportLoader />}
-      {generated && data && !busy && (
+      {generated && data && !busy && data.counts.length === 0 && (
+        <div className="recon-card">
+          <EmptyState
+            icon={<ChartIcon size={26} />}
+            title="No invoices found"
+            hint="Nothing matches these dates, status or search. If this is a new start, add the invoice, IRN, payment and bank files first."
+          >
+            <Link to="/data-uploads" className="btn btn-secondary">
+              Go to Data Uploads
+            </Link>
+          </EmptyState>
+        </div>
+      )}
+      {generated && data && !busy && data.counts.length > 0 && (
         <div aria-busy={refreshing}>
           <ReconciliationSummary
             counts={data.counts}

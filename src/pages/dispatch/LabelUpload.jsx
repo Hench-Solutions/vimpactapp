@@ -1,4 +1,6 @@
+import { TagIcon } from "../../components/Icons";
 import DatePicker from "../../components/ui/DatePicker";
+import EmptyState from "../../components/ui/EmptyState";
 import { downloadTemplate, LABEL_HEADERS } from "../../lib/labelExcel";
 
 export default function LabelUpload({
@@ -123,7 +125,14 @@ export default function LabelUpload({
         </div>
       </section>
 
-      {error && (
+      {error?.empty && (
+        <EmptyState
+          icon={<TagIcon size={26} />}
+          title="No saved invoices in these dates"
+          hint="Try other dates, or upload a sales Excel above to load its invoices for printing."
+        />
+      )}
+      {error && !error.empty && (
         <div className="page-banner page-banner-error lbl-reject" role="alert">
           <b>
             {error.fromUpload ? "Not loaded" : "File rejected"}

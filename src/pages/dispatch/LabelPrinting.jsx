@@ -166,6 +166,7 @@ export default function LabelPrinting() {
         details: err.details || [],
         fileName,
         fromUpload,
+        empty: err.empty,
       });
     } finally {
       setReading(false);
@@ -209,7 +210,9 @@ export default function LabelPrinting() {
         const { lines } = await fetchLabelInvoices(dates);
         const parsed = labelRowsFromUpload(lines);
         if (!parsed.rows.length)
-          throw new Error("No saved invoices were found in these dates.");
+          throw Object.assign(new Error("No saved invoices in these dates."), {
+            empty: true,
+          });
         return { name: `Saved invoices, ${label}`, ...parsed };
       },
       true,

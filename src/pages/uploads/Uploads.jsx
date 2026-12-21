@@ -2,9 +2,11 @@ import { useCallback, useEffect } from "react";
 
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
+import { UploadIcon } from "../../components/Icons";
 import { ListSkeleton } from "../../components/LoadingState";
 import ActionMenu from "../../components/ui/ActionMenu";
 import DatePicker from "../../components/ui/DatePicker";
+import EmptyState from "../../components/ui/EmptyState";
 import Pagination from "../../components/ui/Pagination";
 import SearchField from "../../components/ui/SearchField";
 import Select from "../../components/ui/Select";
@@ -83,10 +85,17 @@ export default function Uploads() {
     filters.from ||
     filters.to
   );
-  const emptyText =
-    filtered ?
-      "No uploads match these filters."
-    : "Nothing has been uploaded yet.";
+  const emptyText = (
+    <EmptyState
+      icon={<UploadIcon size={26} />}
+      title={filtered ? "No uploads match these filters" : "No uploads yet"}
+      hint={
+        filtered ?
+          "Try a different search, type or dates."
+        : "Choose a file type above, then add the Excel file to start."
+      }
+    />
+  );
 
   const buttons = (row) => (
     <div className="row-actions">
