@@ -6,12 +6,14 @@ import { amount, fileDate } from "../uploads/uploadFormat";
 import { statusTone } from "./reconciliationStatus";
 
 /** What the status rests on, in a sentence. */
-function verdict({ payments, balance }) {
+function verdict({ status, payments, balance }) {
   if (!payments.length)
     return "Flipkart has not reported a payment for this invoice, so the status comes from its IRN.";
-  return balance <= 1 ?
-      `The balance of ${amount(balance)} is within ₹1 of rounding, so the invoice is fully paid.`
-    : `${amount(balance)} is still unpaid, so the invoice is only partly paid.`;
+  if (status === "Partly paid")
+    return `${amount(balance)} is still unpaid, more than the 11% that may be held back, so the invoice is only partly paid.`;
+  if (status === "Paid, not in bank")
+    return "Flipkart reports this invoice paid, but more than 11% of the amount due is not in the bank statement.";
+  return `The balance of ${amount(balance)} is within the 11% that may be held back, and the bank statement confirms the payment to within that share.`;
 }
 
 /** The bank statement line a payment was found as. */
@@ -149,8 +151,9 @@ export default function ReconciliationWorking({ bill, onClose }) {
               <p className="recon-checks">Checks: {data.checks}</p>
             )}
             <p className="tag-modal-sub">
-              The status comes from Flipkart&apos;s payment report. The bank
-              statement only confirms that each payment arrived.
+              The amount due and paid comes from Flipkart&apos;s payment report.
+              An invoice is fully paid only when no more than 11% of the amount
+              due is missing from the bank statement.
             </p>
           </>
         )}

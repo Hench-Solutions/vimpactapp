@@ -8,7 +8,7 @@ import EmptyState from "../../components/ui/EmptyState";
 import Pagination from "../../components/ui/Pagination";
 import Select from "../../components/ui/Select";
 import { fetchReconciliation } from "../../lib/api";
-import { formatDate } from "../../lib/format";
+import { formatDate, toIsoDay } from "../../lib/format";
 import { paginate } from "../../lib/paginate";
 import { useListParams } from "../../lib/useListParams";
 import { invalidate, useResource } from "../../lib/useResource";
@@ -128,6 +128,9 @@ export default function InvoiceReconciliation() {
   );
   const busy = generated && (running || loading);
 
+  // No invoice is dated ahead, so neither date may be.
+  const today = toIsoDay(new Date());
+
   function generate() {
     if (!Object.values(draft).some((value) => value.trim())) {
       setNeeded("Choose a date range, a status or enter some text first.");
@@ -200,7 +203,7 @@ export default function InvoiceReconciliation() {
           <DatePicker
             label="Invoice date from"
             value={draft.from}
-            max={draft.to || undefined}
+            max={draft.to || today}
             onChange={(from) => setDraft({ ...draft, from })}
           />
         </div>
@@ -210,6 +213,7 @@ export default function InvoiceReconciliation() {
             label="Invoice date to"
             value={draft.to}
             min={draft.from || undefined}
+            max={today}
             onChange={(to) => setDraft({ ...draft, to })}
           />
         </div>

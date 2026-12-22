@@ -2,6 +2,7 @@
 export const STATUSES = [
   "Fully paid",
   "Partly paid",
+  "Paid, not in bank",
   "Awaiting payment",
   "Payment Due",
   "Awaiting IRN",
@@ -11,6 +12,7 @@ export const STATUSES = [
 const TONES = {
   "Fully paid": "good",
   "Partly paid": "warn",
+  "Paid, not in bank": "warn",
   "Awaiting payment": "info",
   "Payment Due": "warn",
   "Awaiting IRN": "neutral",

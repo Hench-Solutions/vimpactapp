@@ -22,6 +22,7 @@ test("the summary totals what is still open and lists Fully paid apart", () => {
   ).toEqual([
     ["Status", "No. of Invoice(s)", "Invoice Amount"],
     ["Partly paid", 1, 200.2],
+    ["Paid, not in bank", 0, 0],
     ["Awaiting payment", 0, 0],
     ["Payment Due", 0, 0],
     ["Awaiting IRN", 2, 100.1],
