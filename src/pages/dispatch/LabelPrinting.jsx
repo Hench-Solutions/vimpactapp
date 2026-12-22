@@ -188,16 +188,12 @@ export default function LabelPrinting() {
     const mine = ++latestSave.current;
     const show = (message) => mine === latestSave.current && setSaved(message);
     show({ message: "Saving this file for invoice reconciliation…" });
-    saveAndWait(f).then(show, (err) => {
-      const known = /already uploaded/.test(err.message);
+    saveAndWait(f).then(show, (err) =>
       show({
-        ok: known,
-        message:
-          known ?
-            "This file was already saved for invoice reconciliation."
-          : `Not saved for invoice reconciliation: ${err.message}`,
-      });
-    });
+        ok: false,
+        message: `Not saved for invoice reconciliation: ${err.message}`,
+      }),
+    );
   }
 
   function findInvoices() {

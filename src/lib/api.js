@@ -259,18 +259,6 @@ async function cancelUpload(dumpId, path) {
   return postJson(path, { Mode: "Cancel", DumpId: dumpId });
 }
 
-/** The file's SHA-256 as hex, or undefined where the browser cannot work it out. */
-async function fingerprint(file) {
-  if (!globalThis.crypto?.subtle) return undefined; // only on https or localhost
-  const digest = await crypto.subtle.digest(
-    "SHA-256",
-    await file.arrayBuffer(),
-  );
-  return Array.from(new Uint8Array(digest), (b) =>
-    b.toString(16).padStart(2, "0"),
-  ).join("");
-}
-
 /**
  * Sends a data file straight to storage, then asks the server to check and save
  * it. Resolves once that work has started. onCreated runs when it is listed.
@@ -281,8 +269,6 @@ export async function uploadDataFile(typeKey, file, onCreated, path = "/Dump") {
     TypeKey: typeKey,
     FileName: file.name,
     Size: file.size,
-    // Lets the API refuse a file it already has before it is sent.
-    FileHash: await fingerprint(file),
   });
   onCreated?.();
   try {
