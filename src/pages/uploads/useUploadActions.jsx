@@ -1,8 +1,13 @@
 import { useState } from "react";
 
-import { fetchUploadFileLink, retryUpload } from "../../lib/api";
+import {
+  fetchFilledRows,
+  fetchUploadFileLink,
+  retryUpload,
+} from "../../lib/api";
 import { invalidate } from "../../lib/useResource";
 import DeleteUploadModal from "./DeleteUploadModal";
+import { downloadFilled } from "./filledExcel";
 
 export const refreshUploads = () => invalidate("upload");
 
@@ -27,6 +32,11 @@ export function useUploadActions({ onDeleted } = {}) {
       window.location.assign(url);
     });
 
+  const filled = (upload) =>
+    run(async () =>
+      downloadFilled(await fetchFilledRows(upload.dumpId), upload.fileName),
+    );
+
   const retry = (upload) =>
     run(async () => {
       // The reply comes when the work is done; show "Processing" meanwhile.
@@ -43,6 +53,9 @@ export function useUploadActions({ onDeleted } = {}) {
   const itemsFor = (upload) => [
     ...(upload.canRetry ?
       [{ label: "Retry", onSelect: () => retry(upload) }]
+    : []),
+    ...(upload.filledDownload ?
+      [{ label: "Download filled Excel", onSelect: () => filled(upload) }]
     : []),
     ...(upload.status === "completed" || upload.status === "failed" ?
       [{ label: "Download file", onSelect: () => download(upload) }]

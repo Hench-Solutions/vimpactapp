@@ -210,6 +210,11 @@ export async function fetchRecords(filters) {
   return unwrap(await send(`/Dump/records?${query}`));
 }
 
+/** Every row of a receipt voucher upload, its bank columns filled: { columns, rows }. */
+export async function fetchFilledRows(dumpId) {
+  return unwrap(await send(`/Dump/${encodeURIComponent(dumpId)}/filled`));
+}
+
 export async function fetchUploadFileLink(dumpId) {
   return unwrap(await send(`/Dump/${encodeURIComponent(dumpId)}/file`));
 }

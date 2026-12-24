@@ -5,7 +5,8 @@ const SHEET = "Invoice Reconciliation";
 const WIDE = new Set(["Party", "Utrs", "BankRefs", "Checks"]);
 
 /** "YYYY-MM-DD" as an Excel date number, so no time zone can move it. */
-const serial = (day) => Date.parse(`${day}T00:00:00Z`) / 86_400_000 + 25569;
+export const serial = (day) =>
+  Date.parse(`${day}T00:00:00Z`) / 86_400_000 + 25569;
 
 function reconciliationSheet(XLSX, { columns, groups, rows }) {
   const titles = columns.map(
