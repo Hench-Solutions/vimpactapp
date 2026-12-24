@@ -33,9 +33,15 @@ export function useUploadActions({ onDeleted } = {}) {
     });
 
   const filled = (upload) =>
-    run(async () =>
-      downloadFilled(await fetchFilledRows(upload.dumpId), upload.fileName),
-    );
+    run(async () => {
+      const [{ url }, data] = await Promise.all([
+        fetchUploadFileLink(upload.dumpId),
+        fetchFilledRows(upload.dumpId),
+      ]);
+      const file = await fetch(url);
+      if (!file.ok) throw new Error("The uploaded file could not be read.");
+      await downloadFilled(await file.arrayBuffer(), data, upload.fileName);
+    });
 
   const retry = (upload) =>
     run(async () => {
