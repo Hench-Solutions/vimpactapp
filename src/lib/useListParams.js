@@ -4,7 +4,7 @@ import { useSearchParams } from "react-router-dom";
 
 import { PAGE_SIZES } from "./paginate";
 
-const DEFAULT_SIZE = 20;
+const DEFAULT_SIZE = PAGE_SIZES[0];
 
 /**
  * Table filters and page kept in the address bar, so Back, refresh and shared

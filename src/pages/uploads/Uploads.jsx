@@ -12,6 +12,7 @@ import SearchField from "../../components/ui/SearchField";
 import Select from "../../components/ui/Select";
 import { fetchUploads, fetchUploadTypes } from "../../lib/api";
 import { formatDateTime } from "../../lib/format";
+import { skeletonRows } from "../../lib/paginate";
 import { useListParams } from "../../lib/useListParams";
 import { useResource } from "../../lib/useResource";
 import StatusBadge from "./StatusBadge";
@@ -197,7 +198,7 @@ export default function Uploads() {
           <ListSkeleton
             headings={HEADINGS}
             cardLabels={["Type", "Rows", "Dates in file", "Uploaded"]}
-            rows={pageSize}
+            rows={skeletonRows(pageSize)}
           />
         </div>
       )}

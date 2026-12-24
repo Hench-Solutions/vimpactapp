@@ -10,6 +10,7 @@ import SearchField from "../../components/ui/SearchField";
 import Select from "../../components/ui/Select";
 import { fetchGatePassPage } from "../../lib/api";
 import { formatDate } from "../../lib/format";
+import { skeletonRows } from "../../lib/paginate";
 import { useListParams } from "../../lib/useListParams";
 import { primeCache, useResource } from "../../lib/useResource";
 import { invoiceStatusOf } from "./invoiceStatus";
@@ -172,7 +173,7 @@ export default function AllEntries() {
         <ListSkeleton
           headings={HEADINGS}
           cardLabels={["Documents", "Entry", "Guard"]}
-          rows={pageSize}
+          rows={skeletonRows(pageSize)}
         />
       )}
 

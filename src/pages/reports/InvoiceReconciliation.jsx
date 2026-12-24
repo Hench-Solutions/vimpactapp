@@ -46,8 +46,15 @@ const JUMPS = {
   ReturnNos: "Returns",
   Status: "Result",
 };
+/** Under this many rupees an amount is rounding, not something to look at. */
+const SMALL = 10;
 /** The sums a row leads to stand out from the figures behind them. */
-const KEY = new Set(["NetPayable", "Paid", "ToReceive"]);
+const MARKS = {
+  NetPayable: "recon-mark recon-mark-net",
+  Paid: "recon-mark recon-mark-paid",
+  Outstanding: "recon-mark recon-mark-due",
+  ToReceive: "recon-mark recon-mark-due",
+};
 
 /** 1 April of the financial year a day falls in, as "YYYY-MM-DD". */
 const yearStart = (day) => {
@@ -59,7 +66,7 @@ const yearStart = (day) => {
 const columnClass = (c, i, starts) =>
   [
     NUMERIC.has(c.kind) ? "num" : "",
-    KEY.has(c.name) ? "recon-key" : "",
+    MARKS[c.name] ?? "",
     i < STICKY ? `recon-stick recon-stick-${i}` : "",
     starts.has(c.name) && i > 0 ? "recon-gstart" : "",
   ]
@@ -101,6 +108,8 @@ function Cell({ row, column, onWorking }) {
     );
   const text = cellText(value, column.kind);
   if (text === "—") return <span className="recon-none">–</span>;
+  if (MARKS[column.name] && Math.abs(value) < SMALL)
+    return <span className="recon-small">{text}</span>;
   return column.kind === "money" && value < 0 ?
       <span className="recon-minus">{text}</span>
     : text;

@@ -7,6 +7,7 @@ import Pagination from "../../components/ui/Pagination";
 import SearchField from "../../components/ui/SearchField";
 import Select from "../../components/ui/Select";
 import { fetchRecords, fetchUploadTypes } from "../../lib/api";
+import { skeletonRows } from "../../lib/paginate";
 import { useListParams } from "../../lib/useListParams";
 import { useResource } from "../../lib/useResource";
 import InvoiceItemsModal from "./InvoiceItemsModal";
@@ -175,7 +176,7 @@ export default function Records() {
           ))
         : <RowsSkeleton
             columns={type?.columns ?? []}
-            rows={pageSize}
+            rows={skeletonRows(pageSize)}
             grouped={grouped}
             showUpload
           />)}

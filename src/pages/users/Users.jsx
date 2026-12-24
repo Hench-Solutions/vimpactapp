@@ -6,7 +6,7 @@ import Pagination from "../../components/ui/Pagination";
 import SearchField from "../../components/ui/SearchField";
 import Select from "../../components/ui/Select";
 import { fetchRoles, fetchUserList } from "../../lib/api";
-import { paginate } from "../../lib/paginate";
+import { paginate, skeletonRows } from "../../lib/paginate";
 import { getSession } from "../../lib/session";
 import { useListParams } from "../../lib/useListParams";
 import { invalidate, useResource } from "../../lib/useResource";
@@ -165,7 +165,7 @@ export default function Users() {
         <ListSkeleton
           headings={HEADINGS}
           cardLabels={["Mobile", "Role", "Gate", "Designation"]}
-          rows={pageSize}
+          rows={skeletonRows(pageSize)}
         />
       )}
 

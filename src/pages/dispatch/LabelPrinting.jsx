@@ -62,7 +62,7 @@ export default function LabelPrinting() {
   );
   const [ranges, setRanges] = useState(() => keptUpload()?.ranges ?? {});
   const [tablePage, setTablePage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const [pageSize, setPageSize] = useState(50);
   const [search, setSearch] = useState("");
   const [previewId, setPreviewId] = useState(null);
   const [printJob, setPrintJob] = useState(null);

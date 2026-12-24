@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import Pagination from "../../components/ui/Pagination";
 import SearchField from "../../components/ui/SearchField";
 import { fetchUploadRows } from "../../lib/api";
+import { skeletonRows } from "../../lib/paginate";
 import { useListParams } from "../../lib/useListParams";
 import { useResource } from "../../lib/useResource";
 import InvoiceItemsModal from "./InvoiceItemsModal";
@@ -52,7 +53,11 @@ export default function UploadRows({ dumpId, columns, grouped }) {
         </p>
       )}
       {loading && (
-        <RowsSkeleton columns={columns} rows={pageSize} grouped={grouped} />
+        <RowsSkeleton
+          columns={columns}
+          rows={skeletonRows(pageSize)}
+          grouped={grouped}
+        />
       )}
       {data && (
         <div
