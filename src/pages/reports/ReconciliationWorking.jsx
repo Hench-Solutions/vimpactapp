@@ -6,15 +6,36 @@ import { amount, fileDate } from "../uploads/uploadFormat";
 import { statusTone } from "./reconciliationStatus";
 
 /** What the status rests on, in a sentence. */
-function verdict({ status, payments, balance }) {
+function verdict({ status, payments, HairCut }) {
+  if (status === "Not a Flipkart invoice")
+    return "Only Flipkart invoices are followed through the IRN and payment reports.";
   if (!payments.length)
     return "Flipkart has not reported a payment for this invoice, so the status comes from its IRN.";
-  if (status === "Partly paid")
-    return `${amount(balance)} is still unpaid, more than the 11% that may be held back, so the invoice is only partly paid.`;
   if (status === "Paid, not in bank")
     return "Flipkart reports this invoice paid, but more than 11% of the amount due is not in the bank statement.";
-  return `The balance of ${amount(balance)} is within the 11% that may be held back, and the bank statement confirms the payment to within that share.`;
+  const utr =
+    status.endsWith("(UTR Awaited)") ?
+      " Part of it has no UTR in Flipkart's report yet."
+    : "";
+  return HairCut ?
+      `Flipkart is still holding back ${amount(HairCut)} (the hair cut), so the invoice is partly paid.${utr}`
+    : `Flipkart has paid all that was due and holds nothing back.${utr}`;
 }
+
+/** The client's sums in order: [label, field, sign]. */
+const SUMS = [
+  ["Invoice amount (incl. GST)", "AmountWithGst"],
+  ["Sales return (incl. GST)", "ReturnWithGst", "−"],
+  ["Hair cut", "HairCut", "−"],
+  ["Bank charges", "Charges", "−"],
+  ["TDS", "Tds", "−"],
+  ["Set-off (debit notes)", "SetOff", "−"],
+  ["Net payable", "NetPayable", "="],
+  ["Paid (received in bank)", "Paid", "−"],
+  ["Outstanding", "Outstanding", "="],
+  ["Hair cut still to come", "HairCut", "+"],
+  ["Total to receive", "ToReceive", "="],
+];
 
 /** The bank statement line a payment was found as. */
 function BankLine({ bank }) {
@@ -27,7 +48,8 @@ function BankLine({ bank }) {
       </div>
       <div>
         Credited {amount(bank.credited)}, expected {amount(bank.expected)}
-        {bank.together > 1 && ` for ${bank.together} UTRs of that day together`}
+        {bank.together > 1 &&
+          ` for ${bank.together} payments of that day together`}
       </div>
     </>
   );
@@ -40,6 +62,18 @@ export default function ReconciliationWorking({ bill, onClose }) {
     `recon-working:${bill}`,
     fetcher,
   );
+
+  const notes =
+    !data ?
+      []
+    : [
+        ...data.checks.split("; "),
+        data.Financing > 0 &&
+          `Bank charges include ${amount(data.Financing)} the payment partner (Credable) kept from payments that have no UTR.`,
+        ...data.debitNotes.map(
+          (n) => `Debit note ${n.number} for ${amount(Math.abs(n.amount))}`,
+        ),
+      ].filter(Boolean);
 
   const closeRef = useRef(null);
   useEffect(() => closeRef.current?.focus(), []);
@@ -83,30 +117,33 @@ export default function ReconciliationWorking({ bill, onClose }) {
               </span>{" "}
               {verdict(data)}
             </p>
-            <dl className="upl-facts recon-sum">
-              <div>
-                <dt>Flipkart invoice amount</dt>
-                <dd>{amount(data.invoiceAmount)}</dd>
-              </div>
-              <div>
-                <dt>TDS</dt>
-                <dd>{amount(data.tds)}</dd>
-              </div>
-              <div>
-                <dt>Due = amount + TDS</dt>
-                <dd>{amount(data.due)}</dd>
-              </div>
-              <div>
-                <dt>Paid by Flipkart</dt>
-                <dd>{amount(data.settled)}</dd>
-              </div>
-              <div>
-                <dt>Balance = due − paid</dt>
-                <dd>{amount(data.balance)}</dd>
-              </div>
-            </dl>
+            <div className="recon-why">
+              <dl className="recon-sums">
+                {/* What does not apply to this invoice is left out; the totals stay. */}
+                {SUMS.filter(
+                  ([, name, sign]) => !sign || sign === "=" || data[name],
+                ).map(([label, name, sign = ""]) => (
+                  <div key={label} className={sign === "=" ? "recon-line" : ""}>
+                    <dt>{label}</dt>
+                    <dd>
+                      {sign === "=" ? "" : sign} {amount(data[name] ?? 0)}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              {notes.length > 0 && (
+                <div className="recon-notes">
+                  <b>Worth knowing</b>
+                  <ul>
+                    {notes.map((note) => (
+                      <li key={note}>{note}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
             {data.payments.length > 0 && (
-              <div className="table-wrap" tabIndex={0}>
+              <div className="table-wrap recon-payments" tabIndex={0}>
                 <table className="data-table recon-working-table">
                   <thead>
                     <tr>
@@ -139,22 +176,6 @@ export default function ReconciliationWorking({ bill, onClose }) {
                 </table>
               </div>
             )}
-            {data.debitNotes.length > 0 && (
-              <p className="tag-modal-sub">
-                Debit notes (not in the balance above):{" "}
-                {data.debitNotes
-                  .map((n) => `${n.number} ${amount(n.amount)}`)
-                  .join("; ")}
-              </p>
-            )}
-            {data.checks && (
-              <p className="recon-checks">Checks: {data.checks}</p>
-            )}
-            <p className="tag-modal-sub">
-              The amount due and paid comes from Flipkart&apos;s payment report.
-              An invoice is fully paid only when no more than 11% of the amount
-              due is missing from the bank statement.
-            </p>
           </>
         )}
       </div>

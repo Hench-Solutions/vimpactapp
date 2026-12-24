@@ -2,7 +2,7 @@ import { STATUSES } from "./reconciliationStatus.js";
 
 // The reconciliation as the client lays it out: group titles, headings, rows.
 const SHEET = "Invoice Reconciliation";
-const WIDE = new Set(["Party", "Utrs", "Checks"]);
+const WIDE = new Set(["Party", "Utrs", "BankRefs", "Checks"]);
 
 /** "YYYY-MM-DD" as an Excel date number, so no time zone can move it. */
 const serial = (day) => Date.parse(`${day}T00:00:00Z`) / 86_400_000 + 25569;
@@ -28,59 +28,84 @@ export function reconciliationSheet(XLSX, { columns, groups, rows }) {
   return sheet;
 }
 
-/**
- * As the client lays the summary out: the statuses still open with their Grand
- * Total (added in paise, so no rounding creeps in), and Fully paid apart.
- */
-export function splitSummary(counts) {
-  // Every usual status gets a line, with 0 when no invoice has it.
-  const usual = STATUSES.map(
-    (status) =>
-      counts.find((c) => c.status === status) ?? {
-        status,
-        count: 0,
-        amount: 0,
-      },
+/** The client's summary columns after Status: [field, heading, letter or sum];
+ * the letters belong to the Excel file only. */
+export const SUMMARY_COLUMNS = [
+  ["count", "No. of Invoices", "A"],
+  ["AmountWithGst", "Invoice Amount (BUSY incl. GST)", "B"],
+  ["ReturnWithGst", "Sales Return (incl. GST)", "C"],
+  ["NetInvoice", "Net Invoice (after Sales Return)", "D = B − C"],
+  ["HairCut", "Hair Cut", "E"],
+  ["Charges", "Bank Charges", "F"],
+  ["Tds", "TDS", "G"],
+  ["SetOff", "Set-off (Debit Notes)", "H"],
+  ["NetPayable", "Net Payable", "I = D − (E + F + G + H)"],
+  ["Paid", "Paid (received in bank)", "J"],
+  ["Outstanding", "Outstanding Balance", "K = I − J"],
+  ["ToReceive", "Total to Receive", "L = E + K"],
+  ["PaidNoUtr", "of which paid without UTR", "M"],
+];
+
+/** Statuses the client's own summary does not have: a line only when in use. */
+const EXTRA = new Set([
+  "Payment Due",
+  "Paid, not in bank",
+  "Not a Flipkart invoice",
+]);
+
+/** A line for each status, and the Grand Total of them all (added in paise). */
+export function summaryLines(counts) {
+  const empty = Object.fromEntries(SUMMARY_COLUMNS.map(([name]) => [name, 0]));
+  const lines = [
+    ...STATUSES.map(
+      (status) =>
+        counts.find((c) => c.status === status) ??
+        (EXTRA.has(status) ? null : { status, ...empty }),
+    ).filter(Boolean),
+    ...counts.filter((c) => !STATUSES.includes(c.status)),
+  ];
+  const total = Object.fromEntries(
+    SUMMARY_COLUMNS.map(([name]) => [
+      name,
+      lines.reduce((sum, c) => sum + Math.round(c[name] * 100), 0) / 100,
+    ]),
   );
-  const others = counts.filter((c) => !STATUSES.includes(c.status));
-  const open = [...usual, ...others].filter((c) => c.status !== "Fully paid");
-  return {
-    open,
-    paid: counts.find((c) => c.status === "Fully paid"),
-    total: {
-      count: open.reduce((sum, c) => sum + c.count, 0),
-      amount:
-        open.reduce((sum, c) => sum + Math.round(c.amount * 100), 0) / 100,
-    },
-  };
+  return { lines, total };
 }
 
-export function summarySheet(XLSX, counts) {
-  const money = (value) => ({ t: "n", v: value, z: "#,##0.00" });
-  const { open, paid, total } = splitSummary(counts);
-  const line = (name, c) => [name, c.count, money(c.amount)];
+export function summarySheet(XLSX, counts, title) {
+  const { lines, total } = summaryLines(counts);
+  const line = (name, c) => [
+    name,
+    ...SUMMARY_COLUMNS.map(([field]) =>
+      field === "count" ? c.count : { t: "n", v: c[field], z: "#,##0.00" },
+    ),
+  ];
   const sheet = XLSX.utils.aoa_to_sheet([
-    ["Status", "No. of Invoice(s)", "Invoice Amount"],
-    ...open.map((c) => line(c.status, c)),
+    [title],
+    ["Status", ...SUMMARY_COLUMNS.map(([, heading]) => heading)],
+    ["", ...SUMMARY_COLUMNS.map(([, , letter]) => letter)],
+    ...lines.map((c) => line(c.status, c)),
     line("Grand Total", total),
-    ...(paid ? [[], line("Fully paid (not in the total)", paid)] : []),
   ]);
-  sheet["!cols"] = [{ wch: 32 }, { wch: 18 }, { wch: 18 }];
+  sheet["!cols"] = [{ wch: 28 }, ...SUMMARY_COLUMNS.map(() => ({ wch: 18 }))];
   return sheet;
 }
 
-export async function downloadReconciliation(report, rows) {
+/** party: the one chosen for the report, or "" for all. */
+export async function downloadReconciliation(report, rows, party) {
   const XLSX = await import("xlsx");
   const book = XLSX.utils.book_new();
+  const name = party || "All Party";
+  XLSX.utils.book_append_sheet(
+    book,
+    summarySheet(XLSX, report.counts, `${name}: Reconciliation Summary`),
+    "Summary",
+  );
   XLSX.utils.book_append_sheet(
     book,
     reconciliationSheet(XLSX, { ...report, rows }),
     SHEET,
-  );
-  XLSX.utils.book_append_sheet(
-    book,
-    summarySheet(XLSX, report.counts),
-    "Summary",
   );
   XLSX.writeFile(book, `Reconciliation ${report.asOf ?? ""}.xlsx`.trim());
 }

@@ -227,9 +227,14 @@ export async function fetchLabelUploadStatus(dumpId) {
   return unwrap(await send(`/Label/upload/${encodeURIComponent(dumpId)}`));
 }
 
-/** The reconciliation: { asOf, columns, groups, counts, rows }. */
+/** The reconciliation: { today, asOf, bankUpTo, columns, groups, counts, rows }. */
 export async function fetchReconciliation(filters) {
   return postJson("/Report/reconciliation", filters);
+}
+
+/** The main parties to choose from, without their locations. */
+export async function fetchReconciliationParties() {
+  return unwrap(await send("/Report/parties"));
 }
 
 /** { irnDays, paymentDays }: how long a wait is before it is pending or due. */

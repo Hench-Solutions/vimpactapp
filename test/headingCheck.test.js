@@ -47,6 +47,16 @@ describe("headings are checked before a file is uploaded", () => {
     ]);
   });
 
+  test("a column only some versions have may be there or not, but in its place", async () => {
+    const both = { ...type, optional: ["Doc ID"] };
+    const check = (row) => checkFileHeadings(fileOf([row]), both);
+    expect(await check(["IRN ID", "Invoice ID"])).toBeNull();
+    expect(await check(["IRN ID", "Doc ID", "Invoice ID"])).toBeNull();
+    expect(
+      (await check(["IRN ID", "Invoice ID", "Doc ID"])).details,
+    ).toHaveLength(2);
+  });
+
   test("a file of another document says which one it looks like", async () => {
     const bank = {
       key: "bank",

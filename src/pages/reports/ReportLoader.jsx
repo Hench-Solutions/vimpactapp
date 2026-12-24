@@ -6,9 +6,10 @@ import { Bone } from "../../components/LoadingState";
 /** What the report does, in order. The pace is set here; the server reports no progress. */
 const STEPS = [
   "Reading your invoices",
-  "Matching Flipkart receipts (IRN)",
+  "Matching warehouse receipts (IRN)",
   "Checking payments and debit notes",
   "Finding the money in the bank",
+  "Taking off sales returns",
   "Adding up the summary",
 ];
 const STEP_MS = 900;

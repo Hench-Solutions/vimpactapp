@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
 import { Link } from "react-router-dom";
 
@@ -7,7 +7,7 @@ import DatePicker from "../../components/ui/DatePicker";
 import EmptyState from "../../components/ui/EmptyState";
 import Pagination from "../../components/ui/Pagination";
 import Select from "../../components/ui/Select";
-import { fetchReconciliation } from "../../lib/api";
+import { fetchReconciliation, fetchReconciliationParties } from "../../lib/api";
 import { formatDate, toIsoDay } from "../../lib/format";
 import { paginate } from "../../lib/paginate";
 import { useListParams } from "../../lib/useListParams";
@@ -23,7 +23,7 @@ import ReportLoader from "./ReportLoader";
 import "../uploads/uploads.css";
 import "./reconciliation.css";
 
-const NUMERIC = new Set(["money", "qty"]);
+const NUMERIC = new Set(["money", "qty", "decimal"]);
 const STICKY = 3; // invoice date, bill and party stay in view
 
 /** Group titles over their columns: [{ title, span }], from each group's first column. */
@@ -37,10 +37,29 @@ function bands(columns, groups) {
   return result;
 }
 
+/** Short names for the jump buttons over the table, by each group's first column. */
+const JUMPS = {
+  SNo: "Invoice",
+  IrnId: "IRN",
+  ErpId: "Payments",
+  BankAmount: "Bank",
+  ReturnNos: "Returns",
+  Status: "Result",
+};
+/** The sums a row leads to stand out from the figures behind them. */
+const KEY = new Set(["NetPayable", "Paid", "ToReceive"]);
+
+/** 1 April of the financial year a day falls in, as "YYYY-MM-DD". */
+const yearStart = (day) => {
+  const [year, month] = day.split("-").map(Number);
+  return `${month < 4 ? year - 1 : year}-04-01`;
+};
+
 /** Classes for a column's cells: stays in view, or begins a group. */
 const columnClass = (c, i, starts) =>
   [
     NUMERIC.has(c.kind) ? "num" : "",
+    KEY.has(c.name) ? "recon-key" : "",
     i < STICKY ? `recon-stick recon-stick-${i}` : "",
     starts.has(c.name) && i > 0 ? "recon-gstart" : "",
   ]
@@ -53,28 +72,38 @@ function Cell({ row, column, onWorking }) {
   if (column.name === "Status") return <Status name={value} />;
   if (column.name === "Checks")
     return value ? <div className="recon-checks">{value}</div> : null;
-  if (column.name === "Utrs")
+  if (column.name === "Utrs" || column.name === "BankRefs")
     return value ?
         <div className="recon-checks recon-mono">{value}</div>
       : null;
   if (column.name === "BillNo")
     return (
-      <button
-        type="button"
-        className="btn btn-link upl-open"
-        title="Show how this invoice's status and paid amount were worked out"
-        onClick={() => onWorking(value)}
-      >
-        {value}
-      </button>
+      <>
+        <button
+          type="button"
+          className="btn btn-link upl-open"
+          title="Show how this invoice's status and paid amount were worked out"
+          onClick={() => onWorking(value)}
+        >
+          {value}
+        </button>
+        {/* The Status column is far to the right; here it is always in view. */}
+        <small className={`recon-dot ${statusTone(row.Status)}`}>
+          {row.Status}
+        </small>
+      </>
     );
-  if (column.name === "Party")
+  if (["Party", "Transporter", "RejectionReason"].includes(column.name))
     return (
       <div className="recon-clip" title={value}>
-        {value}
+        {value || <span className="recon-none">–</span>}
       </div>
     );
-  return cellText(value, column.kind);
+  const text = cellText(value, column.kind);
+  if (text === "—") return <span className="recon-none">–</span>;
+  return column.kind === "money" && value < 0 ?
+      <span className="recon-minus">{text}</span>
+    : text;
 }
 
 const Status = ({ name }) => (
@@ -91,7 +120,12 @@ export default function InvoiceReconciliation() {
     to: get("to"),
     search: get("search"),
     status: get("status"),
+    party: get("party"),
   });
+  const { data: parties } = useResource(
+    "recon-parties",
+    fetchReconciliationParties,
+  );
   const [needed, setNeeded] = useState("");
   const [working, setWorking] = useState(null);
   const [setting, setSetting] = useState(false);
@@ -100,6 +134,7 @@ export default function InvoiceReconciliation() {
     to: get("to"),
     search: get("search"),
     status: get("status"),
+    party: get("party"),
   };
   // Back and Forward change the address: the boxes follow it.
   const [followed, setFollowed] = useState(JSON.stringify(asked));
@@ -133,7 +168,9 @@ export default function InvoiceReconciliation() {
 
   function generate() {
     if (!Object.values(draft).some((value) => value.trim())) {
-      setNeeded("Choose a date range, a status or enter some text first.");
+      setNeeded(
+        "Choose a date range, a party, a status or enter some text first.",
+      );
       return;
     }
     setNeeded("");
@@ -149,10 +186,16 @@ export default function InvoiceReconciliation() {
     }
   }
 
+  /** A ready question for the opening page. */
+  const ask = (party) => {
+    setRunning(true);
+    update({ party, from: yearStart(today) });
+  };
+
   // A status in the summary narrows the report; pressed again it shows all,
   // unless the status is the only thing that was asked for.
   function pickStatus(status) {
-    const others = asked.from || asked.to || asked.search;
+    const others = asked.from || asked.to || asked.search || asked.party;
     update({ status: asked.status === status && others ? "" : status });
   }
 
@@ -160,9 +203,41 @@ export default function InvoiceReconciliation() {
   const shown = paginate(rows, page, pageSize);
   const starts = new Set((data?.groups ?? []).map(([, first]) => first));
 
+  const wrapRef = useRef(null);
+  const [section, setSection] = useState(0);
+  /** Where each group begins, from the table's left edge. */
+  const groupStarts = () => {
+    const ths = [...wrapRef.current.querySelectorAll(".recon-band th")];
+    return ths.map((th) => th.offsetLeft - ths[0].offsetLeft);
+  };
+  /** How much of the table the fixed columns cover; on a small screen none are fixed. */
+  const fixedWidth = () => {
+    const last = wrapRef.current.querySelector("tbody .recon-stick-2");
+    return last && getComputedStyle(last).position === "sticky" ?
+        last.offsetWidth + parseFloat(getComputedStyle(last).left)
+      : 0;
+  };
+  const jump = (i) =>
+    wrapRef.current.scrollTo({
+      left: i && groupStarts()[i] - fixedWidth(),
+      behavior:
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches ?
+          "auto"
+        : "smooth",
+    });
+  const followScroll = () => {
+    const edge = wrapRef.current.scrollLeft + fixedWidth() + 40;
+    setSection(
+      Math.max(
+        0,
+        groupStarts().findLastIndex((start) => start <= edge),
+      ),
+    );
+  };
+
   const download = () => {
     setProblem("");
-    downloadReconciliation(data, rows).catch(() =>
+    downloadReconciliation(data, rows, asked.party).catch(() =>
       setProblem("The Excel file could not be made. Reload and try again."),
     );
   };
@@ -170,12 +245,24 @@ export default function InvoiceReconciliation() {
   return (
     <div className="table-page">
       <form
-        className="table-toolbar"
+        className="table-toolbar recon-filters"
         onSubmit={(e) => {
           e.preventDefault();
           generate();
         }}
       >
+        <div className="toolbar-field">
+          <span>Party</span>
+          <Select
+            label="Party"
+            value={draft.party}
+            options={[
+              { value: "", label: "All parties" },
+              ...(parties ?? []).map((name) => ({ value: name, label: name })),
+            ]}
+            onChange={(party) => setDraft({ ...draft, party })}
+          />
+        </div>
         <div className="toolbar-field">
           <span>Status</span>
           <Select
@@ -194,7 +281,7 @@ export default function InvoiceReconciliation() {
             className="control"
             type="search"
             value={draft.search}
-            placeholder="Bill no, party, IRN or UTR"
+            placeholder="Bill, PO, UTR…"
             onChange={(e) => setDraft({ ...draft, search: e.target.value })}
           />
         </label>
@@ -234,10 +321,31 @@ export default function InvoiceReconciliation() {
           {message}
         </p>
       ))}
-      {!generated && !needed && (
-        <p className="upl-sub">
-          Choose a date range, a status or enter some text, then press Generate.
-        </p>
+      {!generated && (
+        <div className="recon-card">
+          <EmptyState
+            icon={<ChartIcon size={26} />}
+            title="Which invoices do you want to reconcile?"
+            hint="Choose a party, status or dates above and press Generate, or start with this financial year."
+          >
+            <div className="recon-starts">
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => ask("Flipkart")}
+              >
+                Flipkart, this year
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => ask("")}
+              >
+                All parties, this year
+              </button>
+            </div>
+          </EmptyState>
+        </div>
       )}
       {busy && <ReportLoader />}
       {generated && data && !busy && data.counts.length === 0 && (
@@ -245,7 +353,7 @@ export default function InvoiceReconciliation() {
           <EmptyState
             icon={<ChartIcon size={26} />}
             title="No invoices found"
-            hint="Nothing matches these dates, status or search. If this is a new start, add the invoice, IRN, payment and bank files first."
+            hint="Nothing matches these dates, party, status or search. If this is a new start, add the invoice, IRN, payment, bank and sales return files first."
           >
             <Link to="/data-uploads" className="btn btn-secondary">
               Go to Data Uploads
@@ -257,11 +365,48 @@ export default function InvoiceReconciliation() {
         <div aria-busy={refreshing}>
           <ReconciliationSummary
             counts={data.counts}
-            today={data.today && formatDate(data.today)}
-            asOf={data.asOf && formatDate(data.asOf)}
+            party={asked.party}
             selected={asked.status}
             onSelect={pickStatus}
-          >
+          />
+          <div className="recon-tools">
+            <div>
+              <span>
+                <b>
+                  {rows.length.toLocaleString("en-IN")} invoice
+                  {rows.length === 1 ? "" : "s"}
+                </b>
+                {asked.status && (
+                  <button
+                    type="button"
+                    className={`status-badge recon-filter ${statusTone(asked.status)}`}
+                    title="Show every status"
+                    aria-label={`${asked.status}, show every status`}
+                    onClick={() => pickStatus(asked.status)}
+                  >
+                    {asked.status} <span aria-hidden="true">×</span>
+                  </button>
+                )}
+              </span>
+              <small title="Days are counted to today. The files may not reach that far.">
+                {data.asOf && `IRN up to ${formatDate(data.asOf)}`}
+                {data.asOf && data.bankUpTo && " · "}
+                {data.bankUpTo && `Bank up to ${formatDate(data.bankUpTo)}`}
+              </small>
+            </div>
+            <nav className="recon-jumps" aria-label="Go to a part of the table">
+              {data.groups.map(([title, first], i) => (
+                <button
+                  key={first}
+                  type="button"
+                  title={title}
+                  aria-current={i === section ? "true" : undefined}
+                  onClick={() => jump(i)}
+                >
+                  {JUMPS[first] ?? title}
+                </button>
+              ))}
+            </nav>
             <button
               type="button"
               className="btn btn-primary"
@@ -270,8 +415,10 @@ export default function InvoiceReconciliation() {
             >
               Download Excel
             </button>
-          </ReconciliationSummary>
+          </div>
           <div
+            ref={wrapRef}
+            onScroll={followScroll}
             className="table-wrap upl-rows-wrap"
             tabIndex={0}
             role="region"
@@ -286,7 +433,7 @@ export default function InvoiceReconciliation() {
                       colSpan={band.span}
                       className={`recon-band-${i} ${i > 0 ? "recon-gstart" : ""}`}
                     >
-                      {band.title}
+                      <span>{band.title}</span>
                     </th>
                   ))}
                 </tr>

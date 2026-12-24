@@ -1,7 +1,7 @@
 // Checks a file's headings in the browser, before anything is uploaded. Matches
 // the API's own check (which still runs): the heading row is the first of the
 // top 40 rows holding more than half the headings, and every column must match
-// in order, ignoring letter case and extra spaces.
+// in order, ignoring letter case and extra spaces. An optional column may be absent.
 const HEADING_SEARCH = 40;
 const MAX_DETAILS = 10;
 
@@ -32,7 +32,6 @@ function headingRow(grid, headings) {
  * `others`: the other file types, to say which one a wrong file looks like.
  */
 export function headingProblems(grid, type, others = []) {
-  const wanted = type.headings.map(tidy);
   const index = headingRow(grid, type.headings);
   if (index === -1) {
     const looksLike = others.find(
@@ -53,11 +52,15 @@ export function headingProblems(grid, type, others = []) {
         };
   }
   const cells = grid[index].map((c) => String(c ?? "").trim());
+  const present = new Set(cells.map(tidy));
+  const wanted = type.headings.filter(
+    (h) => !type.optional?.includes(h) || present.has(tidy(h)),
+  );
   let width = cells.length;
   while (width && !cells[width - 1]) width--;
   const details = [];
   for (let i = 0; i < Math.max(width, wanted.length); i++) {
-    const want = type.headings[i];
+    const want = wanted[i];
     if (tidy(cells[i]) === tidy(want)) continue;
     details.push(
       !want ?

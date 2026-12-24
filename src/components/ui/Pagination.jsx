@@ -27,7 +27,8 @@ export default function Pagination({
   return (
     <nav className="pagination" aria-label="Table pages">
       <p className="pagination-count" aria-live="polite">
-        Showing <b>{from}</b>–<b>{to}</b> of <b>{total}</b>
+        Showing <b>{from}</b>–<b>{to}</b> of{" "}
+        <b>{total.toLocaleString("en-IN")}</b>
       </p>
       <div className="pagination-size">
         <span>Rows per page</span>

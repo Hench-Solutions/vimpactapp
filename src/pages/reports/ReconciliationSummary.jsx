@@ -2,41 +2,39 @@ import { useState } from "react";
 
 import { ChevronDownIcon } from "../../components/Icons";
 import { amount } from "../uploads/uploadFormat";
-import { splitSummary } from "./reconciliationExcel";
+import { SUMMARY_COLUMNS, summaryLines } from "./reconciliationExcel";
 import { statusTone } from "./reconciliationStatus";
+
+/** The sums the others lead to. */
+const KEY = new Set(["NetInvoice", "NetPayable", "Paid", "ToReceive"]);
 
 /**
  * The client's summary table over the report; a status opens its invoices.
- * Closed, it is one line with the Grand Total, so the report stays in view.
+ * Closed, it is one line with the main totals, so the report stays in view.
  */
 export default function ReconciliationSummary({
   counts,
-  today,
-  asOf,
+  party,
   selected,
   onSelect,
-  children,
 }) {
-  const { open, paid, total } = splitSummary(counts);
+  const { lines, total } = summaryLines(counts);
   const [expanded, setExpanded] = useState(false);
 
-  const row = ({ status, count, amount: value }) => (
-    <tr key={status} className={status === selected ? "picked" : ""}>
-      <td>
-        <button
-          type="button"
-          className={`recon-name ${statusTone(status)}`}
-          aria-pressed={status === selected}
-          disabled={!count && status !== selected}
-          onClick={() => onSelect(status)}
-        >
-          {status}
-        </button>
+  /** The figures of one line; what does not apply stays quiet as a dash. */
+  const figures = (line) =>
+    SUMMARY_COLUMNS.map(([name]) => (
+      <td
+        key={name}
+        className={`num ${KEY.has(name) ? "recon-key" : ""} ${line[name] < 0 ? "recon-minus" : ""}`}
+      >
+        {name === "count" ?
+          line.count.toLocaleString("en-IN")
+        : line[name] ?
+          amount(line[name])
+        : "–"}
       </td>
-      <td className="num">{count}</td>
-      <td className="num">{amount(value)}</td>
-    </tr>
-  );
+    ));
 
   return (
     <section className="recon-card" aria-labelledby="recon-summary">
@@ -52,56 +50,76 @@ export default function ReconciliationSummary({
             <ChevronDownIcon size={16} />
           </span>
           <span>
-            <b id="recon-summary">Summary</b>
-            <small>{expanded ? "Hide table" : "Show table"}</small>
+            <b id="recon-summary">{party || "All parties"}</b>
+            <small>{expanded ? "Hide summary" : "Show summary"}</small>
           </span>
         </button>
         <dl className="recon-figures">
-          <div>
-            <dt>Grand Total</dt>
-            <dd>{amount(total.amount)}</dd>
-          </div>
-          <div>
-            <dt>Open invoices</dt>
-            <dd>{total.count}</dd>
-          </div>
-          {paid && (
-            <div>
-              <dt>Fully paid</dt>
-              <dd className="recon-paid">{amount(paid.amount)}</dd>
+          {[
+            ["Invoices", total.count.toLocaleString("en-IN")],
+            ["Net payable", amount(total.NetPayable)],
+            ["Paid in bank", amount(total.Paid), "recon-paid"],
+            ["Outstanding", amount(total.Outstanding)],
+            ["Total to receive", amount(total.ToReceive)],
+          ].map(([name, value, tone]) => (
+            <div key={name}>
+              <dt>{name}</dt>
+              <dd className={tone}>{value}</dd>
             </div>
-          )}
+          ))}
         </dl>
-        <div className="recon-end">
-          <span title="Days are counted to today. The files may not reach that far.">
-            {today && `As of ${today}`}
-            {asOf && ` · IRN file up to ${asOf}`}
-          </span>
-          {children}
-        </div>
       </header>
-      <table
+      <div
         id="recon-totals"
-        className="data-table recon-totals"
+        className="recon-scroll"
         hidden={!expanded}
+        tabIndex={0}
+        role="region"
+        aria-label="Summary by status"
       >
-        <thead>
-          <tr>
-            <th>Status</th>
-            <th className="num">No. of Invoice(s)</th>
-            <th className="num">Invoice Amount</th>
-          </tr>
-        </thead>
-        <tbody>{open.map(row)}</tbody>
-        <tfoot>
-          <tr className="recon-total">
-            <td>Grand Total</td>
-            <td className="num">{total.count}</td>
-            <td className="num">{amount(total.amount)}</td>
-          </tr>
-          {paid && row(paid)}
-        </tfoot>
-      </table>
+        <table className="data-table recon-totals">
+          <thead>
+            <tr>
+              <th>Status</th>
+              {SUMMARY_COLUMNS.map(([name, heading]) => (
+                <th
+                  key={name}
+                  className={`num ${KEY.has(name) ? "recon-key" : ""}`}
+                >
+                  {heading}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {lines.map((line) => (
+              <tr
+                key={line.status}
+                className={line.status === selected ? "picked" : ""}
+              >
+                <td>
+                  <button
+                    type="button"
+                    className={`recon-name ${statusTone(line.status)}`}
+                    aria-pressed={line.status === selected}
+                    disabled={!line.count && line.status !== selected}
+                    onClick={() => onSelect(line.status)}
+                  >
+                    {line.status}
+                  </button>
+                </td>
+                {figures(line)}
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr className="recon-total">
+              <td>Grand Total</td>
+              {figures(total)}
+            </tr>
+          </tfoot>
+        </table>
+      </div>
     </section>
   );
 }
