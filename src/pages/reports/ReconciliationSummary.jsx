@@ -8,6 +8,17 @@ import { statusTone } from "./reconciliationStatus";
 /** The sums the others lead to. */
 const KEY = new Set(["NetInvoice", "NetPayable", "Paid", "ToReceive"]);
 
+/** A heading's name on one line, and its note in brackets under it. */
+function Heading({ text }) {
+  const [name, note] = text.split(" (");
+  return (
+    <>
+      {name}
+      {note && <small>({note}</small>}
+    </>
+  );
+}
+
 /**
  * The client's summary table over the report; a status opens its invoices.
  * Closed, it is one line with the main totals, so the report stays in view.
@@ -86,7 +97,7 @@ export default function ReconciliationSummary({
                   key={name}
                   className={`num ${KEY.has(name) ? "recon-key" : ""}`}
                 >
-                  {heading}
+                  <Heading text={heading} />
                 </th>
               ))}
             </tr>
