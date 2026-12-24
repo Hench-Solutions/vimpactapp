@@ -347,7 +347,7 @@ export default function InvoiceReconciliation() {
           </EmptyState>
         </div>
       )}
-      {busy && <ReportLoader />}
+      {busy && <ReportLoader party={asked.party} />}
       {generated && data && !busy && data.counts.length === 0 && (
         <div className="recon-card">
           <EmptyState

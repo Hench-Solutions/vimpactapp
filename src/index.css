@@ -16,7 +16,6 @@
   --brand-green-soft: #4f9e2e1f;
 
   --bottle-blue: #2f7fc1;
-  --bottle-blue-dark: #205d92;
   --bottle-orange: #e0932e;
 
   --good: #3f9a46;
@@ -37,7 +36,6 @@
 
   --shell: var(--accent);
   --shell-dark: var(--accent-dark);
-  --shell-mid: #2c2f35;
   --shell-highlight: var(--brand-green);
   --shell-text: rgba(255, 255, 255, 0.72);
   --shell-text-strong: #ffffff;
@@ -62,7 +60,6 @@
 
   --shell: #16301c;
   --shell-dark: #0d1c12;
-  --shell-mid: #1c3a24;
   --shell-highlight: #f0a43a;
   --shell-text: rgba(232, 240, 230, 0.78);
   --shell-text-strong: #f4faf2;

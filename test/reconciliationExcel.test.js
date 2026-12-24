@@ -34,10 +34,10 @@ test("the summary has the client's lines, and a Grand Total of them all", () => 
 test("other statuses are listed only when an invoice has them", () => {
   const { lines } = summaryLines([
     ...counts,
-    line("Payment Due", 1, 10),
+    line("Not a Flipkart invoice", 1, 10),
     line("IRN Rejected", 1, 10),
   ]);
-  expect(lines[3].status).toBe("Payment Due");
+  expect(lines.at(-2).status).toBe("Not a Flipkart invoice");
   expect(lines.at(-1).status).toBe("IRN Rejected");
 });
 
@@ -47,7 +47,7 @@ test("the Excel summary is laid out like the client's sheet", () => {
     { header: 1 },
   );
   expect(grid[0][0]).toBe("Flipkart: Reconciliation Summary");
-  expect(grid[1]).toHaveLength(14);
-  expect(grid[2][4]).toBe("D = B − C");
+  expect(grid[1][4]).toBe("E = C − D");
+  expect(grid[2]).toHaveLength(14);
   expect(grid.at(-1).slice(0, 3)).toEqual(["Grand Total", 6, 300.3]);
 });

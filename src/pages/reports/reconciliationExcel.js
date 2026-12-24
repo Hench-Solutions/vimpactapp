@@ -7,7 +7,7 @@ const WIDE = new Set(["Party", "Utrs", "BankRefs", "Checks"]);
 /** "YYYY-MM-DD" as an Excel date number, so no time zone can move it. */
 const serial = (day) => Date.parse(`${day}T00:00:00Z`) / 86_400_000 + 25569;
 
-export function reconciliationSheet(XLSX, { columns, groups, rows }) {
+function reconciliationSheet(XLSX, { columns, groups, rows }) {
   const titles = columns.map(
     (c) => groups.find(([, first]) => first === c.name)?.[0] ?? "",
   );
@@ -31,19 +31,19 @@ export function reconciliationSheet(XLSX, { columns, groups, rows }) {
 /** The client's summary columns after Status: [field, heading, letter or sum];
  * the letters belong to the Excel file only. */
 export const SUMMARY_COLUMNS = [
-  ["count", "No. of Invoices", "A"],
-  ["AmountWithGst", "Invoice Amount (BUSY incl. GST)", "B"],
-  ["ReturnWithGst", "Sales Return (incl. GST)", "C"],
-  ["NetInvoice", "Net Invoice (after Sales Return)", "D = B − C"],
-  ["HairCut", "Hair Cut", "E"],
-  ["Charges", "Bank Charges", "F"],
-  ["Tds", "TDS", "G"],
-  ["SetOff", "Set-off (Debit Notes)", "H"],
-  ["NetPayable", "Net Payable", "I = D − (E + F + G + H)"],
-  ["Paid", "Paid (received in bank)", "J"],
-  ["Outstanding", "Outstanding Balance", "K = I − J"],
-  ["ToReceive", "Total to Receive", "L = E + K"],
-  ["PaidNoUtr", "of which paid without UTR", "M"],
+  ["count", "No. of Invoices", "B"],
+  ["AmountWithGst", "Invoice Amount (BUSY incl. GST)", "C"],
+  ["ReturnWithGst", "Sales Return (incl. GST)", "D"],
+  ["NetInvoice", "Net Invoice (after Sales Return)", "E = C − D"],
+  ["HairCut", "Hair Cut", "F"],
+  ["Charges", "Bank Charges", "G"],
+  ["Tds", "TDS", "H"],
+  ["SetOff", "Set-off (Debit Notes)", "I"],
+  ["NetPayable", "Net Payable", "J = E − (F + G + H + I)"],
+  ["Paid", "Paid (received in bank)", "K"],
+  ["Outstanding", "Outstanding Balance", "L = J − K"],
+  ["ToReceive", "Total to Receive", "M = F + L"],
+  ["PaidNoUtr", "of which paid without UTR", "N"],
 ];
 
 /** Statuses the client's own summary does not have: a line only when in use. */
@@ -83,8 +83,8 @@ export function summarySheet(XLSX, counts, title) {
   ];
   const sheet = XLSX.utils.aoa_to_sheet([
     [title],
+    ["A", ...SUMMARY_COLUMNS.map(([, , letter]) => letter)],
     ["Status", ...SUMMARY_COLUMNS.map(([, heading]) => heading)],
-    ["", ...SUMMARY_COLUMNS.map(([, , letter]) => letter)],
     ...lines.map((c) => line(c.status, c)),
     line("Grand Total", total),
   ]);
@@ -97,9 +97,17 @@ export async function downloadReconciliation(report, rows, party) {
   const XLSX = await import("xlsx");
   const book = XLSX.utils.book_new();
   const name = party || "All Party";
+  const upTo =
+    report.bankUpTo ?
+      ` (bank statement up to ${report.bankUpTo.split("-").reverse().join("-")})`
+    : "";
   XLSX.utils.book_append_sheet(
     book,
-    summarySheet(XLSX, report.counts, `${name}: Reconciliation Summary`),
+    summarySheet(
+      XLSX,
+      report.counts,
+      `${name} Reconciliation – Outstanding Summary${upTo}`,
+    ),
     "Summary",
   );
   XLSX.utils.book_append_sheet(

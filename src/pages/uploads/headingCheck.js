@@ -31,7 +31,7 @@ function headingRow(grid, headings) {
  * The problems with a sheet's top rows, or null if the headings match.
  * `others`: the other file types, to say which one a wrong file looks like.
  */
-export function headingProblems(grid, type, others = []) {
+function headingProblems(grid, type, others = []) {
   const index = headingRow(grid, type.headings);
   if (index === -1) {
     const looksLike = others.find(

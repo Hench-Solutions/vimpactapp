@@ -1,64 +1,62 @@
 import { useEffect, useState } from "react";
 
-import { CheckIcon } from "../../components/Icons";
 import { Bone } from "../../components/LoadingState";
 
-/** What the report does, in order. The pace is set here; the server reports no progress. */
-const STEPS = [
-  "Reading your invoices",
-  "Matching warehouse receipts (IRN)",
-  "Checking payments and debit notes",
-  "Finding the money in the bank",
-  "Taking off sales returns",
-  "Adding up the summary",
+const FIGURES = [
+  "Invoices",
+  "Net payable",
+  "Paid in bank",
+  "Outstanding",
+  "Total to receive",
 ];
-const STEP_MS = 900;
+const SLOW_MS = 4000;
 
-/** Shown while the report is made: the steps ticking off over the shape of the result. */
-export default function ReportLoader() {
-  const [step, setStep] = useState(0);
+/** Shown while the report is made: its own layout, with only the figures missing. */
+export default function ReportLoader({ party }) {
+  const [slow, setSlow] = useState(false);
   useEffect(() => {
-    // The last step stays busy until the report arrives.
-    const timer = setInterval(
-      () => setStep((n) => Math.min(n + 1, STEPS.length - 1)),
-      STEP_MS,
-    );
-    return () => clearInterval(timer);
+    const timer = setTimeout(() => setSlow(true), SLOW_MS);
+    return () => clearTimeout(timer);
   }, []);
 
   return (
-    <div className="recon-loading" aria-busy="true">
-      <section className="recon-card recon-progress" role="status">
-        <b>Preparing your report</b>
-        <span className="recon-bar" aria-hidden="true">
-          <span style={{ width: `${((step + 0.6) / STEPS.length) * 100}%` }} />
-        </span>
-        <ol>
-          {STEPS.map((name, i) => (
-            <li
-              key={name}
-              className={
-                i < step ? "done"
-                : i === step ?
-                  "now"
-                : ""
-              }
-              // Only the step under way is read out.
-              aria-hidden={i !== step}
-            >
-              <span className="recon-mark">
-                {i < step && <CheckIcon size={12} />}
-              </span>
-              {name}
-            </li>
-          ))}
-        </ol>
+    <div aria-busy="true">
+      <section className="recon-card">
+        <header>
+          <div className="recon-toggle recon-wait" role="status">
+            <span className="recon-chevron recon-spinner" aria-hidden="true" />
+            <span>
+              <b>{party || "All parties"}</b>
+              <small>{slow ? "Still working…" : "Preparing report…"}</small>
+            </span>
+          </div>
+          <dl className="recon-figures" aria-hidden="true">
+            {FIGURES.map((name) => (
+              <div key={name}>
+                <dt>{name}</dt>
+                <dd>
+                  <Bone width={name === "Invoices" ? 48 : 118} line />
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </header>
       </section>
+      <div className="recon-tools" aria-hidden="true">
+        <div>
+          <b>
+            <Bone width={100} line />
+          </b>
+          <small>
+            <Bone width={230} line />
+          </small>
+        </div>
+      </div>
       <div className="recon-card recon-bones" aria-hidden="true">
-        {[0, 1, 2, 3, 4, 5].map((row) => (
+        {Array.from({ length: 8 }, (_, row) => (
           <div key={row}>
-            {[8, 14, 18, 30, 14].map((width, i) => (
-              <Bone key={i} width={`${width}%`} line />
+            {[6, 12, 16, 14, 26].map((width) => (
+              <Bone key={width} width={`${width}%`} line />
             ))}
           </div>
         ))}
