@@ -143,7 +143,7 @@ export async function fetchGatePass(gatePassId) {
 }
 
 export async function fetchDashboard() {
-  return unwrap(await send(`/Dashboard?tz=${timeZoneOffset()}`));
+  return unwrap(await send("/Dashboard"));
 }
 
 export async function fetchGatePassPhotos(gatePassId) {
@@ -235,6 +235,11 @@ export async function fetchLabelUploadStatus(dumpId) {
 /** The reconciliation: { today, asOf, bankUpTo, columns, groups, counts, rows }. */
 export async function fetchReconciliation(filters) {
   return postJson("/Report/reconciliation", filters);
+}
+
+/** Unpaid and partly paid totals, and how far each upload reaches. */
+export async function fetchOutstanding() {
+  return unwrap(await send("/Report/outstanding"));
 }
 
 /** The main parties to choose from, without their locations. */

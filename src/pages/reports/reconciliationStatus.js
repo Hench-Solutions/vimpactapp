@@ -5,14 +5,15 @@ const TONES = {
   "Awaiting payment": "info",
   "Payment Due": "warn",
   "Partly paid (UTR Received)": "warn",
-  "Partly paid (UTR Awaited)": "warn",
+  "Partly paid (Refer CREDABLE)": "warn",
   "Paid, not in bank": "warn",
-  "Fully paid (UTR Awaited)": "good",
+  "Fully paid (Refer CREDABLE)": "good",
   "Fully paid (UTR Received)": "good",
-  "Not a Flipkart invoice": "neutral",
+  "Fully returned": "neutral",
+  "Party not tracked": "neutral",
 };
 
 export const STATUSES = Object.keys(TONES);
 
-/** Any other IRN status Flipkart reports is a wait, shown like a payment wait. */
+/** Any other IRN status a party reports is a wait, shown like a payment wait. */
 export const statusTone = (status) => TONES[status] ?? "info";

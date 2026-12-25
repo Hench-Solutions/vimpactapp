@@ -24,8 +24,8 @@ test("the summary has the client's lines, and a Grand Total of them all", () => 
     ["IRN Pending", 0],
     ["Awaiting payment", 0],
     ["Partly paid (UTR Received)", 0],
-    ["Partly paid (UTR Awaited)", 0],
-    ["Fully paid (UTR Awaited)", 0],
+    ["Partly paid (Refer CREDABLE)", 0],
+    ["Fully paid (Refer CREDABLE)", 0],
     ["Fully paid (UTR Received)", 4],
   ]);
   expect([total.count, total.NetPayable]).toEqual([6, 300.3]);
@@ -34,10 +34,10 @@ test("the summary has the client's lines, and a Grand Total of them all", () => 
 test("other statuses are listed only when an invoice has them", () => {
   const { lines } = summaryLines([
     ...counts,
-    line("Not a Flipkart invoice", 1, 10),
+    line("Party not tracked", 1, 10),
     line("IRN Rejected", 1, 10),
   ]);
-  expect(lines.at(-2).status).toBe("Not a Flipkart invoice");
+  expect(lines.at(-2).status).toBe("Party not tracked");
   expect(lines.at(-1).status).toBe("IRN Rejected");
 });
 

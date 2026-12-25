@@ -7,19 +7,21 @@ import { statusTone } from "./reconciliationStatus";
 
 /** What the status rests on, in a sentence. */
 function verdict({ status, payments, HairCut }) {
-  if (status === "Not a Flipkart invoice")
-    return "Only Flipkart invoices are followed through the IRN and payment reports.";
+  if (status === "Party not tracked")
+    return "This party's IRN and payment reports are not uploaded, so its payments cannot be followed.";
+  if (status === "Fully returned")
+    return "All of this invoice came back as a sales return, so nothing is left to receive.";
   if (!payments.length)
-    return "Flipkart has not reported a payment for this invoice, so the status comes from its IRN.";
+    return "The party has not reported a payment for this invoice, so the status comes from its IRN.";
   if (status === "Paid, not in bank")
-    return "Flipkart reports this invoice paid, but more than 11% of the amount due is not in the bank statement.";
+    return "The party reports this invoice paid, but more than 11% of the amount due is not in the bank statement.";
   const utr =
-    status.endsWith("(UTR Awaited)") ?
-      " Part of it has no UTR in Flipkart's report yet."
+    status.endsWith("(Refer CREDABLE)") ?
+      " Part of it has no UTR in the payment report yet."
     : "";
   return HairCut ?
-      `Flipkart is still holding back ${amount(HairCut)} (the hair cut), so the invoice is partly paid.${utr}`
-    : `Flipkart has paid all that was due and holds nothing back.${utr}`;
+      `The party is still holding back ${amount(HairCut)} (the hair cut), so the invoice is partly paid.${utr}`
+    : `The party has paid all that was due and holds nothing back.${utr}`;
 }
 
 /** The client's sums in order: [label, field, sign]. */

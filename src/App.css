@@ -1153,10 +1153,6 @@
 .skel-text > .skel {
   min-width: 0;
 }
-/* A chart column; grey, so it cannot be read as a figure. */
-.skel-bar {
-  width: min(24px, 60%);
-}
 /* The photo area: takes whatever the card has left. */
 .skel-stage {
   flex: 1;
@@ -1169,10 +1165,6 @@
 }
 .skel-spread {
   justify-content: space-between;
-}
-[aria-busy="true"] .week-day,
-[aria-busy="true"] .dash-recent a {
-  pointer-events: none;
 }
 @media (prefers-reduced-motion: reduce) {
   .skel {
@@ -1351,7 +1343,7 @@
 
 .gpd-doc-state {
   flex: 1;
-  min-height: 240px;
+  min-height: 243px;
   width: 100%;
   display: flex;
   flex-direction: column;
@@ -2085,34 +2077,24 @@
   justify-content: space-between;
   gap: 12px;
 }
+/* Four in a row, two on small screens; fewer cards share the width. */
 .stat-row {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 12px;
 }
-/* Tablets and small laptops: three to a row; a short last row fills the width. */
-@media (min-width: 601px) and (max-width: 1100px) {
-  .stat-row {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
+.stat-row > * {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+@media (max-width: 1150px) {
   .stat-row > * {
-    grid-column: span 2;
-  }
-  .stat-row > :last-child:nth-child(3n + 1) {
-    grid-column: 1 / -1;
-  }
-  .stat-row > :last-child:nth-child(3n + 2),
-  .stat-row > :nth-last-child(2):nth-child(3n + 1) {
-    grid-column: span 3;
+    flex-basis: calc(50% - 6px);
   }
 }
-@media (max-width: 600px) {
-  .stat-row {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  /* An odd last figure takes the whole row instead of leaving a hole. */
-  .stat-row > :last-child:nth-child(odd) {
-    grid-column: 1 / -1;
+@media (max-width: 520px) {
+  .stat-row > * {
+    flex-basis: 100%;
   }
 }
 .stat,
@@ -2123,15 +2105,32 @@
   box-shadow: var(--shadow);
 }
 .stat {
-  display: grid;
+  position: relative;
+  display: flex;
+  flex-direction: column;
   gap: 4px;
-  padding: 16px 18px;
+  padding: 16px 20px;
+  transition:
+    border-color 0.15s ease,
+    transform 0.15s ease;
+}
+.stat .page-tile-mark {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  width: 32px;
+  height: 32px;
+}
+.stat.attention .money-progress span {
+  background: var(--warn);
+}
+.stat.attention .page-tile-mark {
+  background: var(--warn-soft);
+  color: var(--warn);
 }
 a.stat:hover {
   border-color: var(--brand-green);
-}
-.stat.attention {
-  border-left: 4px solid var(--warn);
+  transform: translateY(-1px);
 }
 .stat-label {
   font-size: 12.5px;
@@ -2139,19 +2138,16 @@ a.stat:hover {
   color: var(--ink-soft);
 }
 .stat-value {
-  font-size: 30px;
+  font-size: 23px;
   font-weight: 800;
-  line-height: 1.1;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
 }
+/* At the foot, so the hints of cards in a row line up. */
 .stat-hint {
+  margin-top: auto;
   font-size: 12px;
-  color: var(--ink-faint);
-}
-.dash-columns {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
-  gap: 12px;
-  align-items: stretch;
+  color: var(--ink-soft);
 }
 .dash-panel {
   display: flex;
@@ -2169,160 +2165,319 @@ a.stat:hover {
 .dash-section-title {
   margin-bottom: 10px;
 }
-.dash-panel-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin: -6px 0;
-}
-.dash-empty {
-  margin: 0;
-  color: var(--ink-faint);
-}
-/* A panel with nothing in it says so in a quiet box, not a blank gap. */
-.dash-empty-box {
-  flex: 1;
+/* ---------- Dashboard: money received and still to come ---------- */
+.dash-money,
+.money-row,
+.money-detail {
   display: grid;
-  place-items: center;
-  min-height: 160px;
-  margin: 0;
-  padding: 16px;
-  border: 1px dashed var(--line);
-  border-radius: 10px;
-  color: var(--ink-faint);
-  text-align: center;
-}
-.dash-recent {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.dash-recent li + li {
-  border-top: 1px solid var(--line);
-}
-.dash-recent a {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
   gap: 12px;
-  min-height: 44px;
-  padding: 0 6px;
-  border-radius: 8px;
-  font-size: 13.5px;
 }
-.dash-recent a:hover {
-  background: var(--brand-green-soft);
+.money-row {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
-.dash-recent-meta {
+.money-detail {
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+}
+@media (max-width: 1150px) {
+  .money-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 900px) {
+  .money-detail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 520px) {
+  .money-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.stat.main {
+  border-color: transparent;
+  background: linear-gradient(150deg, var(--shell), var(--shell-dark));
+}
+.stat.main .stat-label,
+.stat.main .stat-hint {
+  color: var(--shell-text);
+}
+.stat.main .stat-value {
+  color: var(--shell-text-strong);
+}
+/* Placeholders glow softly on the dark card instead of glaring. */
+.stat.main .skel {
+  opacity: 0.18;
+}
+.money-progress,
+.waiting-bar {
+  display: flex;
+  height: 6px;
+  border-radius: 999px;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--ink-soft);
-  font-size: 12.5px;
-}
-@container (max-width: 480px) {
-  .dash-recent a {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 2px 12px;
-    padding: 8px 6px;
-  }
-  .dash-recent-meta {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    white-space: normal;
-  }
-}
-.week-chart {
-  flex: 1;
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 2px;
-  min-height: 200px;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.week-chart li {
-  display: flex;
-}
-.week-day {
-  position: relative;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 0;
-  border: 0;
-  border-radius: 8px;
-  background: none;
-  font: inherit;
-  cursor: pointer;
-}
-.week-day:hover {
   background: var(--paper-sunk);
 }
-.week-plot {
+.money-progress {
+  margin: 2px 0;
+}
+.money-progress span {
+  background: var(--brand-green-dark);
+}
+.dash-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 16px;
+}
+.dash-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--brand-green-dark);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.dash-open:hover {
+  text-decoration: underline;
+}
+.dash-none {
+  margin: auto;
+  color: var(--ink-soft);
+  font-size: 13.5px;
+}
+
+/* One column for each invoice month. */
+.months-key {
+  display: flex;
+  gap: 14px;
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 600;
+}
+.months-key > span,
+.month-tip .received,
+.month-tip .pending {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.months-key > span::before,
+.month-tip .received::before,
+.month-tip .pending::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  background: var(--part);
+}
+.months-key .received,
+.months .received {
+  --part: var(--brand-green-dark);
+}
+.months-key .pending,
+.months .pending {
+  --part: var(--warn);
+}
+.months,
+.waiting {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.months {
+  flex: 1;
+  display: flex;
+  align-items: stretch;
+}
+.months li {
+  flex: 1;
+  min-width: 0;
+}
+.months a {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 100%;
+  padding: 6px 0;
+  border-radius: 10px;
+}
+.months a:hover,
+.months a:focus-visible {
+  background: var(--paper-sunk);
+}
+.month-plot {
   flex: 1;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  align-items: center;
-  gap: 4px;
-  padding-top: 8px;
-  border-bottom: 1px solid var(--line);
+  gap: 2px;
+  width: min(60%, 34px);
+  min-height: 190px;
 }
-.week-bar {
-  width: min(24px, 60%);
-  /* Earlier days are softer, so today stands out. */
-  background: color-mix(in srgb, var(--brand-green) 55%, var(--card));
-  transition: background 0.15s ease;
-  border-radius: 4px 4px 0 0;
-  flex-shrink: 1;
+.month-plot span {
+  min-height: 3px;
+  background: var(--part);
 }
-.week-day.today .week-bar,
-.week-day:hover .week-bar {
-  background: var(--brand-green);
+.month-plot span:first-child {
+  border-radius: 5px 5px 0 0;
 }
-.week-value {
-  font-size: 12px;
-  font-weight: 800;
-  color: var(--ink);
-}
-.week-label {
-  font-size: 11.5px;
+.month-name {
+  align-self: stretch;
+  margin-top: 1px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
   color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
 }
-.week-day.today .week-label {
-  font-weight: 800;
-  color: var(--ink);
+.month-pending {
+  color: var(--ink-soft);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
-.week-tooltip {
+@container (max-width: 520px) {
+  .month-pending,
+  .months-note {
+    display: none;
+  }
+}
+.month-tip {
   position: absolute;
-  bottom: calc(100% - 22px);
+  z-index: 2;
+  top: 8px;
   left: 50%;
-  translate: -50% 0;
-  z-index: 3;
-  padding: 6px 10px;
-  border-radius: 8px;
-  background: var(--ink);
-  color: var(--card);
+  display: grid;
+  gap: 3px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  box-shadow: var(--shadow);
   font-size: 12px;
   white-space: nowrap;
-  pointer-events: none;
   opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%);
 }
-.week-chart li:first-child .week-tooltip {
+/* At the ends it opens inwards, to stay inside the panel. */
+.months li:nth-child(-n + 2) .month-tip {
   left: 0;
-  translate: 0 0;
+  transform: none;
 }
-.week-chart li:last-child .week-tooltip {
+.months li:nth-last-child(-n + 2) .month-tip {
   left: auto;
   right: 0;
-  translate: 0 0;
+  transform: none;
 }
-.week-day:hover .week-tooltip,
-.week-day:focus-visible .week-tooltip {
+.months a:hover .month-tip,
+.months a:focus-visible .month-tip {
   opacity: 1;
+}
+.months-loading {
+  flex: 1;
+  min-height: 243px;
+}
+
+/* What the outstanding invoices wait for. */
+.waiting {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.waiting a,
+.waiting-loading {
+  display: grid;
+  /* One width for every amount, so the bars line up. */
+  grid-template-columns: minmax(0, 1fr) 112px;
+  align-items: center;
+  gap: 3px 12px;
+  min-height: 48px;
+  margin: 0 -8px;
+  padding: 5px 8px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+.waiting-loading {
+  grid-template-columns: minmax(0, 1fr);
+}
+.waiting a:hover {
+  background: var(--paper-sunk);
+}
+.waiting-name {
+  font-weight: 600;
+}
+.waiting strong {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.waiting a:hover .waiting-bar {
+  background: var(--card);
+}
+.waiting-bar span {
+  min-width: 4px;
+  border-radius: 999px;
+  background: var(--ink-faint);
+}
+.waiting-bar .warn {
+  background: var(--warn);
+}
+.waiting-bar .info {
+  background: var(--bottle-blue);
+}
+.waiting small {
+  color: var(--ink-soft);
+  font-size: 11.5px;
+  text-align: right;
+}
+/* A place held for figures that are still to come. */
+.stat.soon {
+  border-style: dashed;
+  box-shadow: none;
+}
+.stat.soon .stat-value {
+  font-size: 18px;
+  color: var(--ink-faint);
+}
+.dash-data {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px 0;
+  margin: 0;
+}
+.dash-data > div + div {
+  padding-left: 18px;
+  border-left: 1px solid var(--line);
+}
+.dash-data dt {
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.dash-data dd {
+  /* As tall loading as loaded, so nothing moves when the dates arrive. */
+  min-height: 38px;
+  margin: 2px 0 0;
+  font-size: 14px;
+  font-weight: 800;
+}
+.dash-data small {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+@container (max-width: 640px) {
+  .dash-data {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dash-data > div + div {
+    padding-left: 0;
+    border-left: 0;
+  }
 }
 
 /* Inactive users are dimmed, apart from their status and actions. */

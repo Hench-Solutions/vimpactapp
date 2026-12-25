@@ -51,7 +51,8 @@ export const SUMMARY_COLUMNS = [
 const EXTRA = new Set([
   "Payment Due",
   "Paid, not in bank",
-  "Not a Flipkart invoice",
+  "Fully returned",
+  "Party not tracked",
 ]);
 
 /** A line for each status, and the Grand Total of them all (added in paise). */

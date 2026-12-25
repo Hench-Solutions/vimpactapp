@@ -119,7 +119,7 @@ const Status = ({ name }) => (
   <span className={`status-badge ${statusTone(name)}`}>{name}</span>
 );
 
-/** Invoice by invoice: received by Flipkart, paid, and seen in the bank. */
+/** Invoice by invoice: received by the party, paid, and seen in the bank. */
 export default function InvoiceReconciliation() {
   const [problem, setProblem] = useState("");
   const { page, pageSize, get, update } = useListParams();
@@ -196,9 +196,9 @@ export default function InvoiceReconciliation() {
   }
 
   /** A ready question for the opening page. */
-  const ask = (party) => {
+  const askThisYear = () => {
     setRunning(true);
-    update({ party, from: yearStart(today) });
+    update({ party: "", from: yearStart(today) });
   };
 
   // A status in the summary narrows the report; pressed again it shows all,
@@ -341,16 +341,9 @@ export default function InvoiceReconciliation() {
               <button
                 type="button"
                 className="btn btn-primary"
-                onClick={() => ask("Flipkart")}
+                onClick={askThisYear}
               >
-                Flipkart, this year
-              </button>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => ask("")}
-              >
-                All parties, this year
+                This financial year
               </button>
             </div>
           </EmptyState>
