@@ -17,6 +17,7 @@ export default function UserFormModal({ initial, roles, onCancel, onSaved }) {
         Email: initial.email || "",
         Username: initial.username || "",
         Password: "",
+        Pin: "",
       }
     : EMPTY_FORM,
   );
@@ -27,6 +28,13 @@ export default function UserFormModal({ initial, roles, onCancel, onSaved }) {
   const canLogin = !!form.Role && !isGuardRole;
   // The password is tied to the username, so a new username needs a new password.
   const renamed = isEdit && form.Username.trim() !== (initial.username || "");
+
+  // A guard new to the job, or with a new mobile, needs a PIN.
+  const needsPin =
+    isGuardRole &&
+    (!isEdit ||
+      form.Mobile !== initial.mobile ||
+      !usesGuardApp(roles, initial.role));
 
   function set(field, value) {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -46,6 +54,9 @@ export default function UserFormModal({ initial, roles, onCancel, onSaved }) {
         "Enter a new password too: the password is tied to the username.",
       );
 
+    if (isGuardRole && (needsPin || form.Pin) && !/^\d{4}$/.test(form.Pin))
+      return setError("Enter a 4-digit PIN for this guard.");
+
     setSaving(true);
     try {
       const payload = {
@@ -58,6 +69,7 @@ export default function UserFormModal({ initial, roles, onCancel, onSaved }) {
         Username: canLogin ? form.Username.trim() : null,
         // Blank password on edit means "leave unchanged"; on add it's already required above.
         Password: canLogin && form.Password ? form.Password : null,
+        Pin: isGuardRole && form.Pin ? form.Pin : null,
       };
       if (isEdit) await updateUser(initial.userId, payload);
       else await addUser(payload);
@@ -118,6 +130,22 @@ export default function UserFormModal({ initial, roles, onCancel, onSaved }) {
                 value={form.GateName}
                 onChange={(e) => set("GateName", e.target.value)}
                 placeholder="e.g. Gate 1"
+              />
+            </label>
+          )}
+
+          {isGuardRole && (
+            <label className="login-field">
+              <span>
+                4-digit PIN{needsPin ? "" : " (leave blank to keep unchanged)"}
+              </span>
+              <input
+                type="text"
+                inputMode="numeric"
+                autoComplete="off"
+                maxLength={4}
+                value={form.Pin}
+                onChange={(e) => set("Pin", e.target.value.replace(/\D/g, ""))}
               />
             </label>
           )}

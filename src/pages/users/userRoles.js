@@ -14,4 +14,5 @@ export const EMPTY_FORM = {
   Email: "",
   Username: "",
   Password: "",
+  Pin: "",
 };

@@ -97,8 +97,8 @@ export async function updateUser(userId, fields) {
   return postJson("/User", { Mode: "Update", UserId: userId, ...fields });
 }
 
-export async function resetGuardPin(userId) {
-  return postJson("/User", { Mode: "ResetPin", UserId: userId });
+export async function setGuardPin(userId, pin) {
+  return postJson("/User", { Mode: "ResetPin", UserId: userId, Pin: pin });
 }
 
 export async function setUserActive(userId, isActive) {

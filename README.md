@@ -1,6 +1,21 @@
 # Vimpact App
 
-Office web app for Vimpact Care.
+The office web app for Vimpact Care.
+
+## What it does
+
+- Dashboard of work that needs attention
+- Gate pass entries with photos and invoice status
+- Document uploads and record search
+- Label printing
+- Invoice reconciliation reports
+- User and role management, with pages shown according to role
+
+Built with React and Vite. It talks to `vimpact-api`; the guard app is `guard-pwa`.
+
+## Run locally
+
+Needs Bun and a running `vimpact-api`.
 
 ```bash
 bun install

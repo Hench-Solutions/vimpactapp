@@ -92,7 +92,7 @@ export default function Users() {
   function actions(row) {
     const items = [];
     if (usesGuardApp(roles, row.role))
-      items.push({ label: "Reset PIN", onSelect: () => setPinUser(row) });
+      items.push({ label: "Set PIN", onSelect: () => setPinUser(row) });
     if (row.userId !== myUserId)
       // you can't deactivate yourself
       items.push({
