@@ -16,7 +16,7 @@ import { skeletonRows } from "../../lib/paginate";
 import { useListParams } from "../../lib/useListParams";
 import { useResource } from "../../lib/useResource";
 import StatusBadge from "./StatusBadge";
-import { isPending, pendingKey, period } from "./uploadFormat";
+import { isPending, pendingKey, period, uploadSize } from "./uploadFormat";
 import UploadPanel from "./UploadPanel";
 import { usePolling } from "./usePolling";
 import { useUploadActions } from "./useUploadActions";
@@ -27,12 +27,23 @@ const HEADINGS = [
   "#",
   "File",
   "Type",
-  "Rows",
+  "Records",
   "Dates in file",
   "Uploaded",
   "Status",
   "Action",
 ];
+
+/** What the file holds, and its line count below when that is more. */
+function Size({ upload }) {
+  const { records, lines } = uploadSize(upload);
+  return (
+    <>
+      <span className="upl-size">{records}</span>
+      {lines && <span className="upl-sub">{lines}</span>}
+    </>
+  );
+}
 
 /** Why an upload failed, in short; the full reason is on its own page. */
 function FailReason({ upload }) {
@@ -197,7 +208,7 @@ export default function Uploads() {
         <div className="upl-list">
           <ListSkeleton
             headings={HEADINGS}
-            cardLabels={["Type", "Rows", "Dates in file", "Uploaded"]}
+            cardLabels={["Type", "Records", "Dates in file", "Uploaded"]}
             rows={skeletonRows(pageSize)}
           />
         </div>
@@ -234,7 +245,9 @@ export default function Uploads() {
                       <FailReason upload={row} />
                     </td>
                     <td>{row.typeLabel}</td>
-                    <td>{row.rowCount ?? "—"}</td>
+                    <td>
+                      <Size upload={row} />
+                    </td>
                     <td>{period(row)}</td>
                     <td>
                       {row.uploadedBy}
@@ -268,8 +281,10 @@ export default function Uploads() {
                     <dd>{row.typeLabel}</dd>
                   </div>
                   <div>
-                    <dt>Rows</dt>
-                    <dd>{row.rowCount ?? "—"}</dd>
+                    <dt>Records</dt>
+                    <dd>
+                      <Size upload={row} />
+                    </dd>
                   </div>
                   <div>
                     <dt>Dates in file</dt>

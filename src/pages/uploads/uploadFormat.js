@@ -34,6 +34,16 @@ export function cellText(value, kind) {
   return String(value);
 }
 
+/** "9 vouchers", and "15 lines" where a record has several rows in the file. */
+export function uploadSize({ recordCount, recordName, rowCount }) {
+  if (recordCount == null) return { records: "—", lines: "" };
+  return {
+    records: `${recordCount.toLocaleString("en-IN")} ${recordName}`,
+    lines:
+      rowCount > recordCount ? `${rowCount.toLocaleString("en-IN")} lines` : "",
+  };
+}
+
 export const period = ({ periodFrom, periodTo }) =>
   periodFrom || periodTo ?
     periodFrom === periodTo ?

@@ -7,6 +7,7 @@ import {
   isPending,
   pendingKey,
   period,
+  uploadSize,
 } from "../src/pages/uploads/uploadFormat.js";
 
 describe("values from an uploaded file", () => {
@@ -43,6 +44,20 @@ describe("values from an uploaded file", () => {
       /10 MB.*\.xlsx/,
     );
     expect(fileProblem({ name: "a.xlsx", size: elevenMb })).toBe("");
+  });
+
+  test("a file's size is its records; lines are added only when there are more", () => {
+    const size = (recordCount, recordName, rowCount) =>
+      uploadSize({ recordCount, recordName, rowCount });
+    expect(size(9, "vouchers", 15)).toEqual({
+      records: "9 vouchers",
+      lines: "15 lines",
+    });
+    expect(size(1200, "entries", 1200)).toEqual({
+      records: "1,200 entries",
+      lines: "",
+    });
+    expect(size(null, "vouchers", null).records).toBe("—");
   });
 
   test("only unfinished work keeps the page refreshing", () => {

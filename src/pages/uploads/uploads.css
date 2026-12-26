@@ -172,6 +172,9 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
+.upl-size {
+  white-space: nowrap;
+}
 /* Narrow enough for the total to fit on a laptop. */
 .upl-long.pv-supplier {
   max-width: 230px;

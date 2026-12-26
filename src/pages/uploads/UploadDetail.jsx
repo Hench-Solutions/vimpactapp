@@ -7,7 +7,13 @@ import { fetchUpload } from "../../lib/api";
 import { formatDateTime } from "../../lib/format";
 import { useResource } from "../../lib/useResource";
 import StatusBadge from "./StatusBadge";
-import { amount, isPending, pendingKey, period } from "./uploadFormat";
+import {
+  amount,
+  isPending,
+  pendingKey,
+  period,
+  uploadSize,
+} from "./uploadFormat";
 import UploadRows from "./UploadRows";
 import { usePolling } from "./usePolling";
 import { useUploadActions } from "./useUploadActions";
@@ -26,7 +32,7 @@ function Fact({ label, children }) {
 const FACTS = [
   "Upload",
   "Type",
-  "Rows",
+  "Records",
   "Dates in file",
   "Uploaded by",
   "Uploaded",
@@ -64,6 +70,7 @@ export default function UploadDetail() {
     fetcher,
   );
   usePolling(pendingKey(data ? [data] : []), refreshing, reload);
+  const size = uploadSize(data ?? {});
   const actions = useUploadActions({ onDeleted: () => navigate(back) });
 
   return (
@@ -105,12 +112,8 @@ export default function UploadDetail() {
             <dl className="upl-facts">
               <Fact label="Upload">#{data.dumpId}</Fact>
               <Fact label="Type">{data.typeLabel}</Fact>
-              {data.invoiceCount != null && (
-                <Fact label="Invoices">{data.invoiceCount}</Fact>
-              )}
-              <Fact label={data.invoiceCount != null ? "Item lines" : "Rows"}>
-                {data.rowCount ?? "—"}
-              </Fact>
+              <Fact label="Records">{size.records}</Fact>
+              {size.lines && <Fact label="Lines in file">{data.rowCount}</Fact>}
               {data.replacedOlder > 0 && (
                 <Fact label="Replaced older rows">{data.replacedOlder}</Fact>
               )}
