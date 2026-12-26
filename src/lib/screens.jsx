@@ -5,6 +5,7 @@ import Dashboard from "../pages/dashboard/Dashboard";
 import AllEntries from "../pages/gatepass/AllEntries";
 import GatePassDetail from "../pages/gatepass/Detail";
 import InvoiceReconciliation from "../pages/reports/InvoiceReconciliation";
+import MissingReceipts from "../pages/reports/MissingReceipts";
 import PurchaseVouchers from "../pages/reports/PurchaseVouchers";
 import Records from "../pages/uploads/Records";
 import UploadDetail from "../pages/uploads/UploadDetail";
@@ -28,6 +29,7 @@ export const SCREENS = {
   "data.uploads": <Uploads />,
   "reports.mis": <InvoiceReconciliation />,
   "reports.purchases": <PurchaseVouchers />,
+  "reports.receipts": <MissingReceipts />,
   "dispatch.labels": (
     <Suspense fallback={<PageSkeleton />}>
       <LabelPrinting />

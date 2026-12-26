@@ -259,6 +259,11 @@ export async function fetchPurchaseItems(bill, supplier) {
   return unwrap(await send(`/Report/purchases/items?${query}`));
 }
 
+/** Receipts by invoice with their payments, and the gaps: { items, receiptsUpTo }. */
+export async function fetchReceipts() {
+  return unwrap(await send("/Report/receipts"));
+}
+
 /** Unpaid and partly paid totals, and how far each upload reaches. */
 export async function fetchOutstanding() {
   return unwrap(await send("/Report/outstanding"));

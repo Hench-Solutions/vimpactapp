@@ -20,6 +20,7 @@ const PAGE_ICONS = {
   "data.uploads": UploadIcon,
   "reports.mis": ChartIcon,
   "reports.purchases": ChartIcon,
+  "reports.receipts": ChartIcon,
 };
 
 /** A tile that opens a page. Everything shown comes from the page's own record. */

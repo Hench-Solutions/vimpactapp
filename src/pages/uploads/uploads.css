@@ -179,6 +179,49 @@
 .upl-long.pv-supplier {
   max-width: 230px;
 }
+/* Receipt report: a paid invoice no receipt has is yellow, as in the client's sheet. */
+.data-table.upl-rows tr.rv-missing td,
+.mobile-card.rv-missing {
+  background: color-mix(in srgb, #facc15 22%, var(--card));
+}
+.data-table.upl-rows tr.rv-missing td:first-child,
+.mobile-card.rv-missing {
+  box-shadow: inset 4px 0 0 #e0932e;
+}
+.upl-long.rv-text {
+  max-width: 160px;
+}
+/* Long headings take two or three lines, so ten columns stay narrow. */
+.data-table.upl-rows th.rv-head {
+  max-width: 130px;
+  white-space: normal;
+}
+.rv-shows {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.rv-shows button {
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+.rv-shows button[aria-pressed="true"] {
+  border-color: var(--brand-green-dark);
+  background: var(--good-soft);
+  font-weight: 700;
+}
+.rv-shows small {
+  margin-left: auto;
+  color: var(--ink-soft);
+}
 /* A row a later upload replaced: kept for the record, read as history. */
 .upl-replaced td {
   color: var(--ink-soft);
@@ -270,4 +313,26 @@
 }
 .upl-rows tbody tr:hover {
   background: color-mix(in srgb, var(--brand-green) 8%, transparent);
+}
+
+/* The invoice number stays in view while the ten columns are scrolled. Its
+   cell takes the row's colour, so that must be solid. */
+.rv-table tbody tr {
+  background: var(--card);
+}
+.rv-table tbody tr:nth-child(even) {
+  background: color-mix(in srgb, var(--ink) 3%, var(--card));
+}
+.rv-table tbody tr:hover {
+  background: var(--paper);
+}
+.rv-table td:first-child {
+  position: sticky;
+  left: 0;
+  background: inherit;
+  box-shadow: 1px 0 0 var(--line);
+}
+.rv-table th:first-child {
+  left: 0;
+  z-index: 2;
 }
