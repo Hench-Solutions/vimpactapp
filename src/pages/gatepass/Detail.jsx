@@ -27,7 +27,7 @@ const INVOICE_CHECK = {
   review: {
     cls: "warn",
     Icon: AlertIcon,
-    text: "Un-tagged: not found in the Purchase Register. Use the search button to pick the invoice.",
+    text: "Un-tagged: this invoice number and amount are not in the Purchase Register. Check both, or use the search button to pick the invoice.",
   },
 };
 
@@ -275,7 +275,7 @@ function GatePassView({ gatePassId, record }) {
     save(invoice);
   }
 
-  /** The voucher's number and supplier tag the pass; date and amount fill blanks only. */
+  /** Date and amount fill blanks only: an amount that differs from BUSY's must show, not be replaced. */
   function tagVoucher(voucher) {
     const tagged = {
       invoiceNo: voucher.billNo,
