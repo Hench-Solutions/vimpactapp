@@ -2580,6 +2580,20 @@ a.stat:hover {
   font-size: 12.5px;
 }
 
+.gp-actions {
+  display: flex;
+  gap: 8px;
+}
+.mobile-card .gp-actions .btn {
+  flex: 1;
+}
+.gp-delete {
+  color: var(--crit);
+}
+.gp-delete:hover {
+  border-color: var(--crit);
+}
+
 /* Gate pass detail: the way back, and the invoice status beside it. */
 .gpd-top {
   display: flex;

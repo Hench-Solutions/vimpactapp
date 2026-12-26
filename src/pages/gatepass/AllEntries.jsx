@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { useLocation, useNavigate } from "react-router-dom";
 
@@ -12,7 +12,8 @@ import { fetchGatePassPage } from "../../lib/api";
 import { formatDate } from "../../lib/format";
 import { skeletonRows } from "../../lib/paginate";
 import { useListParams } from "../../lib/useListParams";
-import { primeCache, useResource } from "../../lib/useResource";
+import { invalidate, primeCache, useResource } from "../../lib/useResource";
+import DeletePassModal from "./DeletePassModal";
 import { invoiceStatusOf } from "./invoiceStatus";
 
 const INVOICE_OPTIONS = [
@@ -50,6 +51,7 @@ function InvoiceBadge({ row }) {
 export default function AllEntries() {
   const navigate = useNavigate();
   const location = useLocation();
+  const [deleting, setDeleting] = useState(null);
   const { page, pageSize, get, update } = useListParams();
   const filters = {
     page,
@@ -95,15 +97,25 @@ export default function AllEntries() {
     });
   }
 
-  const viewButton = (row, className) => (
-    <button
-      type="button"
-      className={`btn btn-secondary ${className}`}
-      onClick={() => openDetail(row)}
-      aria-label={`View gate pass ${row.gatePassNo}`}
-    >
-      View
-    </button>
+  const actions = (row) => (
+    <div className="gp-actions">
+      <button
+        type="button"
+        className="btn btn-secondary btn-sm"
+        onClick={() => openDetail(row)}
+        aria-label={`View gate pass ${row.gatePassNo}`}
+      >
+        View
+      </button>
+      <button
+        type="button"
+        className="btn btn-secondary btn-sm gp-delete"
+        onClick={() => setDeleting(row)}
+        aria-label={`Delete gate pass ${row.gatePassNo}`}
+      >
+        Delete
+      </button>
+    </div>
   );
 
   return (
@@ -212,7 +224,7 @@ export default function AllEntries() {
                     <td>
                       <InvoiceBadge row={row} />
                     </td>
-                    <td>{viewButton(row, "btn-sm")}</td>
+                    <td>{actions(row)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -244,7 +256,7 @@ export default function AllEntries() {
                     <dd>{row.guardName}</dd>
                   </div>
                 </dl>
-                {viewButton(row, "btn-block")}
+                {actions(row)}
               </article>
             ))}
           </div>
@@ -257,6 +269,18 @@ export default function AllEntries() {
             onPageSize={(size) => update({ size })}
           />
         </div>
+      )}
+
+      {deleting && (
+        <DeletePassModal
+          pass={deleting}
+          onCancel={() => setDeleting(null)}
+          onDone={() => {
+            setDeleting(null);
+            invalidate("gp-list");
+            invalidate("dashboard");
+          }}
+        />
       )}
     </div>
   );

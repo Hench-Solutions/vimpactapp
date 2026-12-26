@@ -165,6 +165,14 @@ export async function saveGatePassInvoice(gatePassId, fields) {
   });
 }
 
+/** Hides a gate pass; the record, its photos and the reason are kept. */
+export async function deleteGatePass(gatePassId, reason) {
+  return postJson("/GatePass/delete", {
+    GatePassId: gatePassId,
+    Reason: reason,
+  });
+}
+
 /** Purchase vouchers that could be a gate pass's invoice. */
 export async function searchPurchases(invoiceNo, vendorName) {
   return postJson("/GatePass/purchases", {

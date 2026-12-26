@@ -112,7 +112,12 @@
   background: var(--paper-sunk);
   color: var(--ink-soft);
 }
+textarea.control {
+  padding: 10px 12px;
+  resize: vertical;
+}
 input::placeholder,
+textarea::placeholder,
 .control-placeholder {
   color: var(--ink-faint);
 }
