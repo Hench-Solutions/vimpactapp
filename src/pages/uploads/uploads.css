@@ -172,6 +172,10 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
+/* Narrow enough for the total to fit on a laptop. */
+.upl-long.pv-supplier {
+  max-width: 230px;
+}
 /* A row a later upload replaced: kept for the record, read as history. */
 .upl-replaced td {
   color: var(--ink-soft);

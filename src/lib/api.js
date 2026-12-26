@@ -245,6 +245,20 @@ export async function fetchReconciliation(filters) {
   return postJson("/Report/reconciliation", filters);
 }
 
+/** Every purchase voucher, one page: { items, total, page, pageSize }. */
+export async function fetchPurchases(filters) {
+  const query = new URLSearchParams(
+    Object.entries(filters).filter(([, value]) => value !== ""),
+  );
+  return unwrap(await send(`/Report/purchases?${query}`));
+}
+
+/** One voucher's item lines: { items }. */
+export async function fetchPurchaseItems(bill, supplier) {
+  const query = new URLSearchParams({ bill, supplier });
+  return unwrap(await send(`/Report/purchases/items?${query}`));
+}
+
 /** Unpaid and partly paid totals, and how far each upload reaches. */
 export async function fetchOutstanding() {
   return unwrap(await send("/Report/outstanding"));

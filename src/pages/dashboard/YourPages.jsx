@@ -19,6 +19,7 @@ const PAGE_ICONS = {
   "dispatch.labels": TagIcon,
   "data.uploads": UploadIcon,
   "reports.mis": ChartIcon,
+  "reports.purchases": ChartIcon,
 };
 
 /** A tile that opens a page. Everything shown comes from the page's own record. */
