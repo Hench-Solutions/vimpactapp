@@ -27,9 +27,13 @@ export const SCREENS = {
   "users.list": <Users />,
   "users.roles": <Roles />,
   "data.uploads": <Uploads />,
-  "reports.mis": <InvoiceReconciliation />,
+  "reports.mis": <InvoiceReconciliation key="mis" />,
   "reports.purchases": <PurchaseVouchers />,
   "reports.receipts": <MissingReceipts />,
+  // Keys keep one screen's state and figures from showing in the other.
+  "reports.operational": (
+    <InvoiceReconciliation key="operational" operational />
+  ),
   "dispatch.labels": (
     <Suspense fallback={<PageSkeleton />}>
       <LabelPrinting />

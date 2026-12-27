@@ -12,6 +12,8 @@ import {
   readLabelExcel,
 } from "../../lib/labelExcel";
 import { paginate } from "../../lib/paginate";
+import { useSort } from "../../lib/useSort";
+import { sortRows } from "../reports/reportRows";
 import BoxLabel from "./BoxLabel";
 import {
   buildLabels,
@@ -109,7 +111,13 @@ export default function LabelPrinting() {
     );
   }, [rows, search]);
 
-  const shown = paginate(visibleRows, tablePage, pageSize);
+  const [sort, sortBy] = useSort();
+  // The screen only: printing follows the file's order.
+  const sortedRows =
+    sort.name ?
+      sortRows(visibleRows, (r) => r[sort.name], sort.down)
+    : visibleRows;
+  const shown = paginate(sortedRows, tablePage, pageSize);
 
   useEffect(() => {
     keepUpload({ file, selected, ranges });
@@ -292,6 +300,11 @@ export default function LabelPrinting() {
           />
 
           <LabelTable
+            sort={sort}
+            sortBy={(name) => {
+              sortBy(name);
+              setTablePage(1);
+            }}
             search={search}
             setSearch={setSearch}
             setTablePage={setTablePage}

@@ -3,6 +3,7 @@ import { useCallback } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { PAGE_SIZES } from "./paginate";
+import { nextSort } from "./useSort";
 
 const DEFAULT_SIZE = PAGE_SIZES[0];
 
@@ -36,7 +37,19 @@ export function useListParams() {
     [setParams],
   );
 
+  const sort = {
+    name: params.get("sort") ?? "",
+    down: params.get("dir") === "down",
+  };
+  /** Up, then down, then the list's own order again. */
+  const sortBy = (name) => {
+    const next = nextSort(sort, name);
+    update({ sort: next.name, dir: next.down ? "down" : "" });
+  };
+
   return {
+    sort,
+    sortBy,
     page: Math.max(1, Number(params.get("page")) || 1),
     pageSize: PAGE_SIZES.includes(size) ? size : DEFAULT_SIZE,
     get: (key) => params.get(key) ?? "",

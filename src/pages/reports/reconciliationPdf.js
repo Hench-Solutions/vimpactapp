@@ -1,16 +1,16 @@
-import { SUMMARY_COLUMNS, summaryLines } from "./reconciliationExcel";
+import { fileName, summaryColumns, summaryLines } from "./reconciliationExcel";
 import { downloadPdf } from "./reportFile";
 
 /** The same two tables as the Excel file: the summary, then the invoices. */
 export function reconciliationPdf(report, rows, party, note) {
-  const { lines, total } = summaryLines(report.counts);
-  return downloadPdf(`Reconciliation ${report.asOf ?? ""}`.trim(), [
+  const { lines, total } = summaryLines(report.counts, report.limited);
+  return downloadPdf(fileName(report), [
     {
-      title: `${party || "All Party"} Reconciliation - Outstanding Summary`,
+      title: `${party || "All Party"} ${report.limited ? "Pending Invoices" : "Reconciliation"} - Outstanding Summary`,
       note,
       columns: [
         { heading: "Status", value: (line) => line.status },
-        ...SUMMARY_COLUMNS.map(([name, heading]) => ({
+        ...summaryColumns(report.limited).map(([name, heading]) => ({
           heading,
           kind: name === "count" ? undefined : "money",
           value: (line) => line[name],

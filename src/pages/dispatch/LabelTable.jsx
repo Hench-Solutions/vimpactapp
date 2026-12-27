@@ -1,4 +1,5 @@
 import Pagination from "../../components/ui/Pagination";
+import SortHeading from "../../components/ui/SortHeading";
 
 export default function LabelTable({
   search,
@@ -21,7 +22,10 @@ export default function LabelTable({
   setRange,
   pageSize,
   setPageSize,
+  sort,
+  sortBy,
 }) {
+  const order = { sort, onSort: sortBy };
   return (
     <div className="lbl-rows">
       <div className="table-toolbar lbl-toolbar">
@@ -60,11 +64,21 @@ export default function LabelTable({
                   disabled={!selectableVisible.length}
                 />
               </th>
-              <th className="col-bill">Invoice / Party</th>
-              <th>Item</th>
-              <th className="col-fsn">Sku Code (FSN)</th>
-              <th className="col-po">PO / Docket / Transporter</th>
-              <th className="col-boxes">Boxes</th>
+              <SortHeading name="bill" className="col-bill" {...order}>
+                Invoice / Party
+              </SortHeading>
+              <SortHeading name="item" {...order}>
+                Item
+              </SortHeading>
+              <SortHeading name="fsn" className="col-fsn" {...order}>
+                Sku Code (FSN)
+              </SortHeading>
+              <SortHeading name="po" className="col-po" {...order}>
+                PO / Docket / Transporter
+              </SortHeading>
+              <SortHeading name="boxes" className="col-boxes" {...order}>
+                Boxes
+              </SortHeading>
               <th className="col-range">Print box no.</th>
             </tr>
           </thead>

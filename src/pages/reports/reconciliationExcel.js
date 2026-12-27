@@ -55,19 +55,34 @@ const EXTRA = new Set([
   "Party not tracked",
 ]);
 
-/** A line for each status, and the Grand Total of them all (added in paise). */
-export function summaryLines(counts) {
-  const empty = Object.fromEntries(SUMMARY_COLUMNS.map(([name]) => [name, 0]));
-  const lines = [
-    ...STATUSES.map(
-      (status) =>
-        counts.find((c) => c.status === status) ??
-        (EXTRA.has(status) ? null : { status, ...empty }),
-    ).filter(Boolean),
-    ...counts.filter((c) => !STATUSES.includes(c.status)),
-  ];
+/** The summary's columns; the operational report has only these two sums. */
+export const summaryColumns = (limited) =>
+  limited ?
+    SUMMARY_COLUMNS.filter(([name]) =>
+      ["count", "AmountWithGst", "Outstanding"].includes(name),
+    )
+  : SUMMARY_COLUMNS;
+
+/**
+ * A line for each status, and the Grand Total of them all (added in paise).
+ * limited: the lines are the ones sent.
+ */
+export function summaryLines(counts, limited) {
+  const columns = summaryColumns(limited);
+  const empty = Object.fromEntries(columns.map(([name]) => [name, 0]));
+  const lines =
+    limited ? counts : (
+      [
+        ...STATUSES.map(
+          (status) =>
+            counts.find((c) => c.status === status) ??
+            (EXTRA.has(status) ? null : { status, ...empty }),
+        ).filter(Boolean),
+        ...counts.filter((c) => !STATUSES.includes(c.status)),
+      ]
+    );
   const total = Object.fromEntries(
-    SUMMARY_COLUMNS.map(([name]) => [
+    columns.map(([name]) => [
       name,
       lines.reduce((sum, c) => sum + Math.round(c[name] * 100), 0) / 100,
     ]),
@@ -75,24 +90,29 @@ export function summaryLines(counts) {
   return { lines, total };
 }
 
-export function summarySheet(XLSX, counts, title) {
-  const { lines, total } = summaryLines(counts);
+export function summarySheet(XLSX, counts, title, limited) {
+  const { lines, total } = summaryLines(counts, limited);
+  const columns = summaryColumns(limited);
   const line = (name, c) => [
     name,
-    ...SUMMARY_COLUMNS.map(([field]) =>
+    ...columns.map(([field]) =>
       field === "count" ? c.count : { t: "n", v: c[field], z: "#,##0.00" },
     ),
   ];
   const sheet = XLSX.utils.aoa_to_sheet([
     [title],
-    ["A", ...SUMMARY_COLUMNS.map(([, , letter]) => letter)],
-    ["Status", ...SUMMARY_COLUMNS.map(([, heading]) => heading)],
+    // The letters explain the full sums only.
+    ...(limited ? [] : [["A", ...columns.map(([, , letter]) => letter)]]),
+    ["Status", ...columns.map(([, heading]) => heading)],
     ...lines.map((c) => line(c.status, c)),
     line("Grand Total", total),
   ]);
-  sheet["!cols"] = [{ wch: 28 }, ...SUMMARY_COLUMNS.map(() => ({ wch: 18 }))];
+  sheet["!cols"] = [{ wch: 28 }, ...columns.map(() => ({ wch: 18 }))];
   return sheet;
 }
+
+export const fileName = (report) =>
+  `${report.limited ? "Pending Invoices" : "Reconciliation"} ${report.asOf ?? ""}`.trim();
 
 /** party: the one chosen for the report, or "" for all. */
 export async function downloadReconciliation(report, rows, party) {
@@ -108,7 +128,8 @@ export async function downloadReconciliation(report, rows, party) {
     summarySheet(
       XLSX,
       report.counts,
-      `${name} Reconciliation – Outstanding Summary${upTo}`,
+      `${name} ${report.limited ? "Pending Invoices" : "Reconciliation"} – Outstanding Summary${upTo}`,
+      report.limited,
     ),
     "Summary",
   );
@@ -117,5 +138,5 @@ export async function downloadReconciliation(report, rows, party) {
     reconciliationSheet(XLSX, { ...report, rows }),
     SHEET,
   );
-  XLSX.writeFile(book, `Reconciliation ${report.asOf ?? ""}.xlsx`.trim());
+  XLSX.writeFile(book, `${fileName(report)}.xlsx`);
 }

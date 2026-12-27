@@ -1092,6 +1092,34 @@
   top: 0;
   z-index: 1;
 }
+/* A heading that sorts looks like the heading it is. */
+.sort-head {
+  display: inline-block;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: inherit;
+  text-transform: inherit;
+  white-space: inherit;
+  cursor: pointer;
+}
+/* The arrow follows the last word, however the heading wraps. */
+.sort-head > span {
+  margin-left: 6px;
+  font-size: 10px;
+  opacity: 0.45;
+}
+.sort-head:hover > span,
+[aria-sort] .sort-head > span {
+  opacity: 1;
+}
+.sort-head:focus-visible {
+  outline: 2px solid var(--focus-color);
+  outline-offset: 2px;
+}
 .data-table td {
   padding: 11px 16px;
   border-bottom: 1px solid var(--line);

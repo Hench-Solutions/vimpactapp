@@ -3,6 +3,8 @@ import { useCallback, useEffect, useRef } from "react";
 import { Bone } from "../../components/LoadingState";
 import { fetchUploadRows } from "../../lib/api";
 import { useResource } from "../../lib/useResource";
+import { useSort } from "../../lib/useSort";
+import { sortRows } from "../reports/reportRows";
 import RowsTable, { RowsSkeleton } from "./RowsTable";
 import { cellText } from "./uploadFormat";
 
@@ -45,6 +47,11 @@ export default function InvoiceItemsModal({
     fetcher,
   );
 
+  const [sort, sortBy] = useSort();
+  const items =
+    sort.name ?
+      sortRows(data?.items ?? [], (r) => r[sort.name], sort.down)
+    : (data?.items ?? []);
   const closeRef = useRef(null);
   // Keyboard users start inside the popup, on its Close button.
   useEffect(() => closeRef.current?.focus(), []);
@@ -105,7 +112,9 @@ export default function InvoiceItemsModal({
           <>
             <RowsTable
               columns={itemColumns}
-              items={data.items}
+              items={items}
+              sort={sort}
+              onSort={sortBy}
               label={`Items of invoice ${billNo}`}
               emptyText="This invoice has no items."
             />

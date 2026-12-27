@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 
 import { ListSkeleton } from "../../components/LoadingState";
 import Pagination from "../../components/ui/Pagination";
+import SortHeading from "../../components/ui/SortHeading";
 import { fetchPurchases } from "../../lib/api";
 import { paginate, skeletonRows } from "../../lib/paginate";
 import { invalidate, useResource } from "../../lib/useResource";
@@ -10,7 +11,6 @@ import DownloadButtons from "./DownloadButtons";
 import { downloadExcel, downloadPdf, period } from "./reportFile";
 import ReportForm from "./ReportForm";
 import { sortRows } from "./reportRows";
-import SortHeading from "./SortHeading";
 import { useReportFilters } from "./useReportFilters";
 import VoucherItemsModal from "./VoucherItemsModal";
 

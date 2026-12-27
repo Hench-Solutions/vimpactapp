@@ -5,11 +5,13 @@ import ActionMenu from "../../components/ui/ActionMenu";
 import Pagination from "../../components/ui/Pagination";
 import SearchField from "../../components/ui/SearchField";
 import Select from "../../components/ui/Select";
+import { Headings } from "../../components/ui/SortHeading";
 import { fetchRoles, fetchUserList } from "../../lib/api";
 import { paginate, skeletonRows } from "../../lib/paginate";
 import { getSession } from "../../lib/session";
 import { useListParams } from "../../lib/useListParams";
 import { invalidate, useResource } from "../../lib/useResource";
+import { sortRows } from "../reports/reportRows";
 import ResetPinModal from "./ResetPinModal";
 import StatusConfirmModal from "./StatusConfirmModal";
 import UserFormModal from "./UserFormModal";
@@ -35,6 +37,15 @@ const HEADINGS = [
   "Action",
 ];
 
+const SORT_KEYS = {
+  Name: "name",
+  Mobile: "mobile",
+  Role: "role",
+  Gate: "gateName",
+  Designation: "designation",
+  Status: "status",
+};
+
 export default function Users() {
   const users = useResource("users", fetchUserList);
   const roleData = useResource("roles", fetchRoles);
@@ -45,7 +56,7 @@ export default function Users() {
   const [modalUser, setModalUser] = useState(undefined); // undefined = closed, null = add, object = edit
   const [statusUser, setStatusUser] = useState(null); // user awaiting activate/deactivate confirmation
   const [pinUser, setPinUser] = useState(null); // guard awaiting PIN reset
-  const { page, pageSize, get, update } = useListParams();
+  const { page, pageSize, get, update, sort, sortBy } = useListParams();
   const search = get("search");
   const statusFilter =
     STATUS_FILTERS.includes(get("status")) ? get("status") : "all";
@@ -70,7 +81,19 @@ export default function Users() {
           r.designation,
         ].some((v) => v?.toLowerCase().includes(term))),
   );
-  const shown = paginate(filtered, page, pageSize);
+  const sortValue = {
+    role: (r) => roleName(roles, r.role),
+    status: (r) => (r.isActive ? "Active" : "Inactive"),
+  };
+  const sorted =
+    sort.name ?
+      sortRows(
+        filtered,
+        sortValue[sort.name] ?? ((r) => r[sort.name]),
+        sort.down,
+      )
+    : filtered;
+  const shown = paginate(sorted, page, pageSize);
 
   function afterChange() {
     invalidate("users");
@@ -175,9 +198,12 @@ export default function Users() {
             <table className="data-table table-auto">
               <thead>
                 <tr>
-                  {HEADINGS.map((heading) => (
-                    <th key={heading}>{heading}</th>
-                  ))}
+                  <Headings
+                    headings={HEADINGS}
+                    keys={SORT_KEYS}
+                    sort={sort}
+                    onSort={sortBy}
+                  />
                 </tr>
               </thead>
               <tbody>

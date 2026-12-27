@@ -9,10 +9,11 @@ const FIGURES = [
   "Outstanding",
   "Total to receive",
 ];
+const LIMITED_FIGURES = ["Invoices", "Invoice amount", "Outstanding"];
 const SLOW_MS = 4000;
 
 /** Shown while the report is made: its own layout, with only the figures missing. */
-export default function ReportLoader({ party }) {
+export default function ReportLoader({ party, operational }) {
   const [slow, setSlow] = useState(false);
   useEffect(() => {
     const timer = setTimeout(() => setSlow(true), SLOW_MS);
@@ -31,7 +32,7 @@ export default function ReportLoader({ party }) {
             </span>
           </div>
           <dl className="recon-figures" aria-hidden="true">
-            {FIGURES.map((name) => (
+            {(operational ? LIMITED_FIGURES : FIGURES).map((name) => (
               <div key={name}>
                 <dt>{name}</dt>
                 <dd>

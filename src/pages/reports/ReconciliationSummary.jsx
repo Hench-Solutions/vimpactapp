@@ -2,7 +2,7 @@ import { useState } from "react";
 
 import { ChevronDownIcon } from "../../components/Icons";
 import { amount } from "../uploads/uploadFormat";
-import { SUMMARY_COLUMNS, summaryLines } from "./reconciliationExcel";
+import { summaryColumns, summaryLines } from "./reconciliationExcel";
 import { statusTone } from "./reconciliationStatus";
 
 /** The sums the others lead to. */
@@ -25,16 +25,18 @@ function Heading({ text }) {
  */
 export default function ReconciliationSummary({
   counts,
+  limited,
   party,
   selected,
   onSelect,
 }) {
-  const { lines, total } = summaryLines(counts);
+  const { lines, total } = summaryLines(counts, limited);
+  const columns = summaryColumns(limited);
   const [expanded, setExpanded] = useState(false);
 
   /** The figures of one line; what does not apply stays quiet as a dash. */
   const figures = (line) =>
-    SUMMARY_COLUMNS.map(([name]) => (
+    columns.map(([name]) => (
       <td
         key={name}
         className={`num ${KEY.has(name) ? "recon-key" : ""} ${line[name] < 0 ? "recon-minus" : ""}`}
@@ -66,13 +68,20 @@ export default function ReconciliationSummary({
           </span>
         </button>
         <dl className="recon-figures">
-          {[
-            ["Invoices", total.count.toLocaleString("en-IN")],
-            ["Net payable", amount(total.NetPayable)],
-            ["Paid in bank", amount(total.Paid), "recon-paid"],
-            ["Outstanding", amount(total.Outstanding)],
-            ["Total to receive", amount(total.ToReceive)],
-          ].map(([name, value, tone]) => (
+          {(limited ?
+            [
+              ["Invoices", total.count.toLocaleString("en-IN")],
+              ["Invoice amount", amount(total.AmountWithGst)],
+              ["Outstanding", amount(total.Outstanding)],
+            ]
+          : [
+              ["Invoices", total.count.toLocaleString("en-IN")],
+              ["Net payable", amount(total.NetPayable)],
+              ["Paid in bank", amount(total.Paid), "recon-paid"],
+              ["Outstanding", amount(total.Outstanding)],
+              ["Total to receive", amount(total.ToReceive)],
+            ]
+          ).map(([name, value, tone]) => (
             <div key={name}>
               <dt>{name}</dt>
               <dd className={tone}>{value}</dd>
@@ -92,7 +101,7 @@ export default function ReconciliationSummary({
           <thead>
             <tr>
               <th>Status</th>
-              {SUMMARY_COLUMNS.map(([name, heading]) => (
+              {columns.map(([name, heading]) => (
                 <th
                   key={name}
                   className={`num ${KEY.has(name) ? "recon-key" : ""}`}

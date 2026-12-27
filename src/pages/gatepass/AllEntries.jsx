@@ -8,6 +8,7 @@ import DatePicker from "../../components/ui/DatePicker";
 import Pagination from "../../components/ui/Pagination";
 import SearchField from "../../components/ui/SearchField";
 import Select from "../../components/ui/Select";
+import { Headings } from "../../components/ui/SortHeading";
 import { fetchGatePassPage } from "../../lib/api";
 import { formatDate } from "../../lib/format";
 import { skeletonRows } from "../../lib/paginate";
@@ -34,6 +35,14 @@ const HEADINGS = [
   "Action",
 ];
 
+const SORT_KEYS = {
+  "Gate Pass No.": "no",
+  "Entry Date": "date",
+  Guard: "guard",
+  Documents: "documents",
+  Invoice: "invoice",
+};
+
 /** Where the invoice stands, with its number once there is one. */
 function InvoiceBadge({ row }) {
   const { tone, label } = invoiceStatusOf(row.invoiceStatus);
@@ -52,7 +61,7 @@ export default function AllEntries() {
   const navigate = useNavigate();
   const location = useLocation();
   const [deleting, setDeleting] = useState(null);
-  const { page, pageSize, get, update } = useListParams();
+  const { page, pageSize, get, update, sort, sortBy } = useListParams();
   const filters = {
     page,
     pageSize,
@@ -60,6 +69,8 @@ export default function AllEntries() {
     to: get("to"),
     search: get("search"),
     pending: get("pending"),
+    sort: sort.name,
+    dir: sort.down ? "down" : "",
   };
   const key = `gp-list:${JSON.stringify(filters)}`;
   const fetcher = useCallback(
@@ -198,9 +209,12 @@ export default function AllEntries() {
             <table className="data-table table-auto">
               <thead>
                 <tr>
-                  {HEADINGS.map((heading) => (
-                    <th key={heading}>{heading}</th>
-                  ))}
+                  <Headings
+                    headings={HEADINGS}
+                    keys={SORT_KEYS}
+                    sort={sort}
+                    onSort={sortBy}
+                  />
                 </tr>
               </thead>
               <tbody>

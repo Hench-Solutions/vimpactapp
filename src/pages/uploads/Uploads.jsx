@@ -10,6 +10,7 @@ import EmptyState from "../../components/ui/EmptyState";
 import Pagination from "../../components/ui/Pagination";
 import SearchField from "../../components/ui/SearchField";
 import Select from "../../components/ui/Select";
+import { Headings } from "../../components/ui/SortHeading";
 import { fetchUploads, fetchUploadTypes } from "../../lib/api";
 import { formatDateTime } from "../../lib/format";
 import { skeletonRows } from "../../lib/paginate";
@@ -56,10 +57,19 @@ function FailReason({ upload }) {
   );
 }
 
+const SORT_KEYS = {
+  "#": "id",
+  File: "file",
+  Type: "type",
+  "Dates in file": "period",
+  Uploaded: "uploaded",
+  Status: "status",
+};
+
 export default function Uploads() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { page, pageSize, get, update } = useListParams();
+  const { page, pageSize, get, update, sort, sortBy } = useListParams();
   const filters = {
     page,
     pageSize,
@@ -67,6 +77,8 @@ export default function Uploads() {
     search: get("search"),
     from: get("from"),
     to: get("to"),
+    sort: sort.name,
+    dir: sort.down ? "down" : "",
   };
   const key = `uploads:${JSON.stringify(filters)}`;
   const fetcher = useCallback(
@@ -138,7 +150,15 @@ export default function Uploads() {
         types={types.data ?? []}
         // A new upload is first on page 1, which a filter might hide.
         onStarted={() =>
-          update({ type: "", search: "", from: "", to: "", page: 1 })
+          update({
+            type: "",
+            search: "",
+            from: "",
+            to: "",
+            sort: "",
+            dir: "",
+            page: 1,
+          })
         }
       />
 
@@ -224,9 +244,12 @@ export default function Uploads() {
             <table className="data-table table-auto upl-history">
               <thead>
                 <tr>
-                  {HEADINGS.map((heading) => (
-                    <th key={heading}>{heading}</th>
-                  ))}
+                  <Headings
+                    headings={HEADINGS}
+                    keys={SORT_KEYS}
+                    sort={sort}
+                    onSort={sortBy}
+                  />
                 </tr>
               </thead>
               <tbody>

@@ -258,6 +258,11 @@ export async function fetchPurchaseItems(bill, supplier) {
   return unwrap(await send(`/Report/purchases/items?${query}`));
 }
 
+/** The overdue invoices, in the reconciliation's shape without payment figures. */
+export async function fetchOperational(filters) {
+  return postJson("/Report/operational", filters);
+}
+
 /** Paid invoices with their receipts and payments: { items, receiptsUpTo }. */
 export async function fetchReceipts() {
   return unwrap(await send("/Report/receipts"));

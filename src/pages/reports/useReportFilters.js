@@ -11,7 +11,7 @@ import { yearStart } from "./reportRows";
  * atOnce: the report for this financial year shows without pressing Generate.
  */
 export function useReportFilters(names, { atOnce = false } = {}) {
-  const { page, pageSize, get, update } = useListParams();
+  const { page, pageSize, get, update, sort, sortBy } = useListParams();
   const given = Object.fromEntries(names.map((name) => [name, get(name)]));
   const chosen = Object.values(given).some(Boolean);
   const today = toIsoDay(new Date());
@@ -40,14 +40,6 @@ export function useReportFilters(names, { atOnce = false } = {}) {
     const same = names.every((name) => draft[name] === asked[name]);
     refresh(draft, same);
     if (!same) update(draft);
-  }
-
-  const sort = { name: get("sort"), down: get("dir") === "down" };
-  /** Up, then down, then the report's own order again. */
-  function sortBy(name) {
-    if (sort.name !== name) update({ sort: name, dir: "" });
-    else if (!sort.down) update({ dir: "down" });
-    else update({ sort: "", dir: "" });
   }
 
   return {

@@ -23,3 +23,19 @@ export default function SortHeading({
     </th>
   );
 }
+
+/** A table's heading cells; those named in `keys` ({ heading: name }) sort. */
+export function Headings({ headings, keys, sort, onSort }) {
+  return headings.map((heading) =>
+    keys[heading] ?
+      <SortHeading
+        key={heading}
+        name={keys[heading]}
+        sort={sort}
+        onSort={onSort}
+      >
+        {heading}
+      </SortHeading>
+    : <th key={heading}>{heading}</th>,
+  );
+}

@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useRef } from "react";
 
 import { Bone } from "../../components/LoadingState";
+import SortHeading from "../../components/ui/SortHeading";
 import { fetchPurchaseItems } from "../../lib/api";
 import { useResource } from "../../lib/useResource";
+import { useSort } from "../../lib/useSort";
 import { amount, cellText, fileDate } from "../uploads/uploadFormat";
+import { sortRows } from "./reportRows";
 
 const COLUMNS = [
   ["itemDetails", "Item", "long"],
@@ -29,6 +32,11 @@ export default function VoucherItemsModal({ voucher, onClose }) {
     fetcher,
   );
 
+  const [sort, sortBy] = useSort();
+  const items =
+    sort.name && data ?
+      sortRows(data.items, (r) => r[sort.name], sort.down)
+    : data?.items;
   const closeRef = useRef(null);
   // Keyboard users start inside the popup, on its Close button.
   useEffect(() => closeRef.current?.focus(), []);
@@ -91,15 +99,21 @@ export default function VoucherItemsModal({ voucher, onClose }) {
               <thead>
                 <tr>
                   {COLUMNS.map(([name, heading, kind]) => (
-                    <th key={name} className={numeric(kind)}>
+                    <SortHeading
+                      key={name}
+                      name={name}
+                      sort={sort}
+                      onSort={sortBy}
+                      className={numeric(kind)}
+                    >
                       {heading}
-                    </th>
+                    </SortHeading>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {(
-                  data?.items ??
+                  items ??
                   Array.from({ length: voucher.itemCount }, (_, i) => ({
                     rowId: i,
                   }))

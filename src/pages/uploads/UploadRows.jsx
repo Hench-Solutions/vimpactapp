@@ -15,12 +15,20 @@ import RowsTable, { RowsSkeleton } from "./RowsTable";
  */
 export default function UploadRows({ dumpId, columns, grouped }) {
   const [invoice, setInvoice] = useState(null);
-  const { page, pageSize, get, update } = useListParams();
+  const { page, pageSize, get, update, sort, sortBy } = useListParams();
+  const dir = sort.down ? "down" : "";
   const search = get("search");
-  const key = `upload-rows:${dumpId}:${JSON.stringify([page, pageSize, search])}`;
+  const key = `upload-rows:${dumpId}:${JSON.stringify([page, pageSize, search, sort.name, dir])}`;
   const fetcher = useCallback(
-    () => fetchUploadRows(dumpId, { page, pageSize, search }),
-    [dumpId, page, pageSize, search],
+    () =>
+      fetchUploadRows(dumpId, {
+        page,
+        pageSize,
+        search,
+        sort: sort.name,
+        dir,
+      }),
+    [dumpId, page, pageSize, search, sort.name, dir],
   );
   const { data, error, loading, refreshing } = useResource(key, fetcher, {
     keepPrevious: true,
@@ -69,6 +77,8 @@ export default function UploadRows({ dumpId, columns, grouped }) {
             columns={data.columns}
             items={data.items}
             grouped={data.grouped}
+            sort={sort}
+            onSort={sortBy}
             onOpen={(row) => setInvoice(row.BillNo)}
             label={grouped ? "Invoices in this upload" : "Rows in this upload"}
             emptyText={

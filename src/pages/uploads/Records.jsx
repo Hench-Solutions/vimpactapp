@@ -60,7 +60,7 @@ function DocumentResults({ doc, onOpen, onShowAll }) {
  */
 export default function Records() {
   const [invoice, setInvoice] = useState(null);
-  const { page, pageSize, get, update } = useListParams();
+  const { page, pageSize, get, update, sort, sortBy } = useListParams();
   const types = useResource("file-types", fetchUploadTypes);
   const available = (types.data ?? []).filter((t) => t.available);
   const typeKey =
@@ -76,6 +76,8 @@ export default function Records() {
     to: get("to"),
     page,
     pageSize,
+    sort: sort.name,
+    dir: sort.down ? "down" : "",
   };
   const key = `records:${JSON.stringify(filters)}`;
   // Nothing to ask for until the document list has loaded.
@@ -204,6 +206,8 @@ export default function Records() {
             columns={data.columns}
             items={data.items}
             grouped={data.grouped}
+            sort={sort}
+            onSort={sortBy}
             showUpload
             onOpen={(row) => setInvoice({ row, columns: data.columns })}
             label={`${type?.label ?? "Document"} records`}

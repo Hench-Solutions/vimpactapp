@@ -6,7 +6,12 @@ import { ChartIcon } from "../../components/Icons";
 import EmptyState from "../../components/ui/EmptyState";
 import Pagination from "../../components/ui/Pagination";
 import Select from "../../components/ui/Select";
-import { fetchReconciliation, fetchReconciliationParties } from "../../lib/api";
+import SortHeading from "../../components/ui/SortHeading";
+import {
+  fetchOperational,
+  fetchReconciliation,
+  fetchReconciliationParties,
+} from "../../lib/api";
 import { formatDate } from "../../lib/format";
 import { paginate } from "../../lib/paginate";
 import { invalidate, useResource } from "../../lib/useResource";
@@ -21,7 +26,6 @@ import ReconciliationWorking from "./ReconciliationWorking";
 import ReportForm from "./ReportForm";
 import ReportLoader from "./ReportLoader";
 import { sortRows } from "./reportRows";
-import SortHeading from "./SortHeading";
 import { useReportFilters } from "./useReportFilters";
 
 import "../uploads/uploads.css";
@@ -49,6 +53,17 @@ const JUMPS = {
   BankAmount: "Bank",
   ReturnNos: "Returns",
   Status: "Result",
+};
+/** The statuses the operational team follows up. */
+const FOLLOW_UP = ["IRN Pending", "Payment Due"];
+/** Which band colour each group takes. */
+const BAND_OF = {
+  "BUSY INVOICE": 0,
+  "IRN (receipt)": 1,
+  "PAYMENTS & DEBIT NOTES": 2,
+  "BANK STATEMENT": 3,
+  "SALES RETURN": 4,
+  RESULT: 5,
 };
 /** Under this many rupees an amount is rounding, not something to look at. */
 const SMALL = 10;
@@ -84,14 +99,16 @@ function Cell({ row, column, onWorking }) {
   if (column.name === "BillNo")
     return (
       <>
-        <button
-          type="button"
-          className="btn btn-link upl-open"
-          title="Show how this invoice's status and paid amount were worked out"
-          onClick={() => onWorking(value)}
-        >
-          {value}
-        </button>
+        {onWorking ?
+          <button
+            type="button"
+            className="btn btn-link upl-open"
+            title="Show how this invoice's status and paid amount were worked out"
+            onClick={() => onWorking(value)}
+          >
+            {value}
+          </button>
+        : <b>{value}</b>}
         {/* The Status column is far to the right; here it is always in view. */}
         <small className={`recon-dot ${statusTone(row.Status)}`}>
           {row.Status}
@@ -117,8 +134,13 @@ const Status = ({ name }) => (
   <span className={`status-badge ${statusTone(name)}`}>{name}</span>
 );
 
-/** Invoice by invoice: received by the party, paid, and seen in the bank. */
-export default function InvoiceReconciliation() {
+/**
+ * Invoice by invoice: received by the party, paid, and seen in the bank.
+ * operational: the same screen for the team that follows up overdue invoices;
+ * the server sends it no payment, bank or return figures.
+ */
+export default function InvoiceReconciliation({ operational = false }) {
+  const source = operational ? "operational" : "reconciliation";
   const filters = useReportFilters(["from", "to", "search", "status", "party"]);
   const { page, pageSize, update, asked, generated, draft, setDraft } = filters;
   const { sort, sortBy } = filters;
@@ -128,18 +150,18 @@ export default function InvoiceReconciliation() {
   );
   const [working, setWorking] = useState(null);
   const [setting, setSetting] = useState(false);
-  const key = `reconciliation:${JSON.stringify(asked)}`;
+  const key = `${source}:${JSON.stringify(asked)}`;
   // True from pressing Generate until its report arrives. A status chosen in
   // the summary, or a quiet refresh, keeps what is on screen instead.
   const [running, setRunning] = useState(false);
   const fetcher = useCallback(
     () =>
       generated ?
-        fetchReconciliation(
-          JSON.parse(key.slice("reconciliation:".length)),
+        (operational ? fetchOperational : fetchReconciliation)(
+          JSON.parse(key.slice(source.length + 1)),
         ).finally(() => setRunning(false))
       : Promise.resolve(null),
-    [key, generated],
+    [key, generated, operational, source],
   );
   const { data, error, loading, refreshing, reload } = useResource(
     key,
@@ -153,7 +175,7 @@ export default function InvoiceReconciliation() {
       setRunning(true);
       if (same) reload();
       // Even a report made moments ago is made again.
-      else invalidate(`reconciliation:${JSON.stringify(wanted)}`);
+      else invalidate(`${source}:${JSON.stringify(wanted)}`);
     });
 
   // A status in the summary narrows the report; pressed again it shows all,
@@ -217,19 +239,25 @@ export default function InvoiceReconciliation() {
       <ReportForm
         filters={filters}
         className="recon-filters"
-        placeholder="Bill, PO, UTR…"
+        placeholder={operational ? "Bill, PO, docket…" : "Bill, PO, UTR…"}
         dateName="Invoice date"
-        question="Which invoices do you want to reconcile?"
+        question={
+          operational ?
+            "Which pending invoices do you want to see?"
+          : "Which invoices do you want to reconcile?"
+        }
         busy={busy}
         onGenerate={generate}
         actions={
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={() => setSetting(true)}
-          >
-            Settings
-          </button>
+          !operational && (
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => setSetting(true)}
+            >
+              Settings
+            </button>
+          )
         }
       >
         <div className="toolbar-field">
@@ -251,7 +279,10 @@ export default function InvoiceReconciliation() {
             value={draft.status}
             options={[
               { value: "", label: "All statuses" },
-              ...STATUSES.map((name) => ({ value: name, label: name })),
+              ...(operational ? FOLLOW_UP : STATUSES).map((name) => ({
+                value: name,
+                label: name,
+              })),
             ]}
             onChange={(status) => setDraft({ ...draft, status })}
           />
@@ -263,17 +294,23 @@ export default function InvoiceReconciliation() {
           {error}
         </p>
       )}
-      {busy && <ReportLoader party={asked.party} />}
+      {busy && <ReportLoader party={asked.party} operational={operational} />}
       {generated && data && !busy && data.counts.length === 0 && (
         <div className="recon-card">
           <EmptyState
             icon={<ChartIcon size={26} />}
             title="No invoices found"
-            hint="Nothing matches these dates, party, status or search. If this is a new start, add the invoice, IRN, payment, bank and sales return files first."
+            hint={
+              operational ?
+                "Nothing is overdue for these dates, party, status or search."
+              : "Nothing matches these dates, party, status or search. If this is a new start, add the invoice, IRN, payment, bank and sales return files first."
+            }
           >
-            <Link to="/data-uploads" className="btn btn-secondary">
-              Go to Data Uploads
-            </Link>
+            {!operational && (
+              <Link to="/data-uploads" className="btn btn-secondary">
+                Go to Data Uploads
+              </Link>
+            )}
           </EmptyState>
         </div>
       )}
@@ -281,6 +318,7 @@ export default function InvoiceReconciliation() {
         <div aria-busy={refreshing}>
           <ReconciliationSummary
             counts={data.counts}
+            limited={data.limited}
             party={asked.party}
             selected={asked.status}
             onSelect={pickStatus}
@@ -344,7 +382,8 @@ export default function InvoiceReconciliation() {
                     <th
                       key={band.title}
                       colSpan={band.span}
-                      className={`recon-band-${i} ${i > 0 ? "recon-gstart" : ""}`}
+                      // By its own group, so a group keeps its colour in both reports.
+                      className={`recon-band-${BAND_OF[band.title] ?? i} ${i > 0 ? "recon-gstart" : ""}`}
                     >
                       <span>{band.title}</span>
                     </th>
@@ -376,7 +415,11 @@ export default function InvoiceReconciliation() {
                   <tr key={row.BillNo}>
                     {data.columns.map((c, i) => (
                       <td key={c.name} className={columnClass(c, i, starts)}>
-                        <Cell row={row} column={c} onWorking={setWorking} />
+                        <Cell
+                          row={row}
+                          column={c}
+                          onWorking={operational ? null : setWorking}
+                        />
                       </td>
                     ))}
                   </tr>

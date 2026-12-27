@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 
 import { Bone } from "../../components/LoadingState";
+import SortHeading from "../../components/ui/SortHeading";
 import { cellText } from "./uploadFormat";
 
 const NUMERIC = new Set(["money", "qty", "decimal"]);
@@ -11,6 +12,8 @@ const ONCE = new Set(["VoucherDate", "BillNo"]);
 const isVoucherSheet = (columns) =>
   columns.some((c) => c.name === "PaidInBank");
 
+const LEAD_KEYS = { Upload: "DumpId", "Excel row": "ExcelRow" };
+
 /**
  * Columns before the file's own: the upload a row came from (search across
  * uploads), and the sheet's row number (not for one-row-per-invoice views).
@@ -20,19 +23,34 @@ const leadHeadings = ({ grouped, showUpload, columns }) => [
   ...(grouped || isVoucherSheet(columns) ? [] : ["Excel row"]),
 ];
 
-function Head(view) {
-  const { columns } = view;
+/** Without onSort the headings are plain. */
+function Head({ sort, onSort, ...view }) {
+  const heading = (key, name, text, className) =>
+    onSort && name ?
+      <SortHeading
+        key={key}
+        name={name}
+        sort={sort}
+        onSort={onSort}
+        className={className}
+      >
+        {text}
+      </SortHeading>
+    : <th key={key} className={className}>
+        {text}
+      </th>;
   return (
     <thead>
       <tr>
-        {leadHeadings(view).map((heading) => (
-          <th key={heading}>{heading}</th>
-        ))}
-        {columns.map((c) => (
-          <th key={c.name} className={NUMERIC.has(c.kind) ? "num" : ""}>
-            {c.heading}
-          </th>
-        ))}
+        {leadHeadings(view).map((text) => heading(text, LEAD_KEYS[text], text))}
+        {view.columns.map((c) =>
+          heading(
+            c.name,
+            c.sortable !== false && c.name,
+            c.heading,
+            NUMERIC.has(c.kind) ? "num" : "",
+          ),
+        )}
       </tr>
     </thead>
   );
@@ -80,6 +98,8 @@ export default function RowsTable({
   onOpen,
   label,
   emptyText = "No rows match the search.",
+  sort,
+  onSort,
 }) {
   const view = { grouped, showUpload, columns };
   const vouchers = isVoucherSheet(columns);
@@ -95,7 +115,7 @@ export default function RowsTable({
       aria-label={label}
     >
       <table className="data-table upl-rows">
-        <Head {...view} />
+        <Head {...view} sort={sort} onSort={onSort} />
         <tbody>
           {items.length === 0 && (
             <tr>

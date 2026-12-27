@@ -21,6 +21,7 @@ const PAGE_ICONS = {
   "reports.mis": ChartIcon,
   "reports.purchases": ChartIcon,
   "reports.receipts": ChartIcon,
+  "reports.operational": ChartIcon,
 };
 
 /** A tile that opens a page. Everything shown comes from the page's own record. */
