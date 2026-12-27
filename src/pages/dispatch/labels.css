@@ -41,7 +41,6 @@
   background: var(--card);
   border-radius: 14px;
   padding: 20px 22px;
-  margin-bottom: 14px;
   box-shadow: var(--shadow);
 }
 .lbl-find h3 {
@@ -52,9 +51,10 @@
   margin: 0;
   font-size: 13px;
   color: var(--ink-soft);
-  max-width: 520px;
+  max-width: 300px;
 }
 .lbl-find-form {
+  flex: 1 1 620px;
   display: flex;
   align-items: flex-end;
   gap: 12px;
@@ -62,6 +62,9 @@
 }
 .lbl-find-form .toolbar-field {
   min-width: 170px;
+}
+.lbl-find-form .lbl-search {
+  flex: 1 1 140px;
 }
 .lbl-find-form .btn {
   min-height: var(--control-height);
@@ -203,14 +206,6 @@
   gap: 14px;
   min-width: 0;
 }
-.lbl-toolbar {
-  justify-content: space-between;
-}
-.lbl-search {
-  flex: 1;
-  min-width: 220px;
-}
-
 /* Vertical scroll: max-height (≈10 rows) is set from JS; the header row stays visible. */
 .lbl-table-wrap {
   overflow: auto;
@@ -233,6 +228,9 @@
 .lbl-table .col-check {
   width: 40px;
   text-align: center;
+}
+.lbl-table .col-no {
+  width: 48px;
 }
 .lbl-table .col-bill {
   width: 200px;
@@ -524,7 +522,7 @@
   }
   .lbl-table tbody td.col-check {
     grid-column: 1;
-    grid-row: 1 / span 6;
+    grid-row: 1 / span 7;
   }
   .lbl-table tbody td.table-empty {
     grid-column: 1 / -1;
@@ -539,6 +537,9 @@
     font-size: 11px;
     font-weight: 700;
     color: var(--ink-faint);
+  }
+  .lbl-table tbody td.col-no::before {
+    content: "#";
   }
   .lbl-table tbody td.col-fsn::before {
     content: "Sku code (FSN)";

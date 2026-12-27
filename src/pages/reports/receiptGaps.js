@@ -8,7 +8,7 @@ export const SHOWS = [
   },
   {
     key: "unmatched",
-    label: "Payment not found",
+    label: "Amount not matching",
     fits: (r) => r.gap === "unmatched",
   },
   {

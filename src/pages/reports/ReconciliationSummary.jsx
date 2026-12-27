@@ -100,6 +100,7 @@ export default function ReconciliationSummary({
         <table className="data-table recon-totals">
           <thead>
             <tr>
+              <th>#</th>
               <th>Status</th>
               {columns.map(([name, heading]) => (
                 <th
@@ -112,11 +113,12 @@ export default function ReconciliationSummary({
             </tr>
           </thead>
           <tbody>
-            {lines.map((line) => (
+            {lines.map((line, i) => (
               <tr
                 key={line.status}
                 className={line.status === selected ? "picked" : ""}
               >
+                <td>{i + 1}</td>
                 <td>
                   <button
                     type="button"
@@ -134,6 +136,7 @@ export default function ReconciliationSummary({
           </tbody>
           <tfoot>
             <tr className="recon-total">
+              <td />
               <td>Grand Total</td>
               {figures(total)}
             </tr>

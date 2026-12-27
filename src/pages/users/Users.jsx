@@ -3,15 +3,16 @@ import { useState } from "react";
 import { ListSkeleton } from "../../components/LoadingState";
 import ActionMenu from "../../components/ui/ActionMenu";
 import Pagination from "../../components/ui/Pagination";
-import SearchField from "../../components/ui/SearchField";
 import Select from "../../components/ui/Select";
 import { Headings } from "../../components/ui/SortHeading";
+import TableTools from "../../components/ui/TableTools";
 import { fetchRoles, fetchUserList } from "../../lib/api";
 import { paginate, skeletonRows } from "../../lib/paginate";
 import { getSession } from "../../lib/session";
-import { useListParams } from "../../lib/useListParams";
 import { invalidate, useResource } from "../../lib/useResource";
+import ReportForm from "../reports/ReportForm";
 import { sortRows } from "../reports/reportRows";
+import { useReportFilters } from "../reports/useReportFilters";
 import ResetPinModal from "./ResetPinModal";
 import StatusConfirmModal from "./StatusConfirmModal";
 import UserFormModal from "./UserFormModal";
@@ -27,7 +28,7 @@ function StatusBadge({ active }) {
 
 const STATUS_FILTERS = ["all", "active", "inactive"];
 const HEADINGS = [
-  "S. No.",
+  "#",
   "Name",
   "Mobile",
   "Role",
@@ -56,10 +57,11 @@ export default function Users() {
   const [modalUser, setModalUser] = useState(undefined); // undefined = closed, null = add, object = edit
   const [statusUser, setStatusUser] = useState(null); // user awaiting activate/deactivate confirmation
   const [pinUser, setPinUser] = useState(null); // guard awaiting PIN reset
-  const { page, pageSize, get, update, sort, sortBy } = useListParams();
-  const search = get("search");
+  const form = useReportFilters(["search", "status"], { atOnce: true });
+  const { page, pageSize, update, sort, sortBy, draft, setDraft } = form;
+  const { search } = form.asked;
   const statusFilter =
-    STATUS_FILTERS.includes(get("status")) ? get("status") : "all";
+    STATUS_FILTERS.includes(form.asked.status) ? form.asked.status : "all";
   const myUserId = getSession()?.userId;
 
   const counts = {
@@ -145,18 +147,17 @@ export default function Users() {
 
   return (
     <div className="table-page">
-      <div className="table-toolbar">
-        <SearchField
-          label="Search"
-          placeholder="Name, mobile, role or gate"
-          value={search}
-          onChange={(value) => update({ search: value })}
-        />
+      <ReportForm
+        filters={form}
+        placeholder="Name, mobile, role or gate"
+        busy={users.refreshing}
+        onGenerate={() => form.submit((_, same) => same && users.reload())}
+      >
         <div className="toolbar-field">
           <span>Status</span>
           <Select
             label="Status"
-            value={statusFilter}
+            value={draft.status || "all"}
             options={[
               ...STATUS_FILTERS.map((value) => ({
                 value,
@@ -168,19 +169,11 @@ export default function Users() {
               })),
             ]}
             onChange={(status) =>
-              update({ status: status === "all" ? "" : status })
+              setDraft({ ...draft, status: status === "all" ? "" : status })
             }
           />
         </div>
-        <button
-          type="button"
-          className="btn btn-primary toolbar-end"
-          onClick={() => setModalUser(null)}
-          disabled={loading}
-        >
-          + Add User
-        </button>
-      </div>
+      </ReportForm>
 
       {error && <p className="page-banner page-banner-error">{error}</p>}
 
@@ -193,7 +186,16 @@ export default function Users() {
       )}
 
       {users.data && roleData.data && (
-        <>
+        <div>
+          <TableTools count={filtered.length} noun="user">
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => setModalUser(null)}
+            >
+              + Add User
+            </button>
+          </TableTools>
           <div className="table-wrap table-desktop table-scroll">
             <table className="data-table table-auto">
               <thead>
@@ -286,7 +288,7 @@ export default function Users() {
             onPage={(next) => update({ page: next })}
             onPageSize={(size) => update({ size })}
           />
-        </>
+        </div>
       )}
 
       {modalUser !== undefined && (

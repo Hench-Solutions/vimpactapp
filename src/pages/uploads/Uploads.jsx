@@ -5,17 +5,17 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { UploadIcon } from "../../components/Icons";
 import { ListSkeleton } from "../../components/LoadingState";
 import ActionMenu from "../../components/ui/ActionMenu";
-import DatePicker from "../../components/ui/DatePicker";
 import EmptyState from "../../components/ui/EmptyState";
 import Pagination from "../../components/ui/Pagination";
-import SearchField from "../../components/ui/SearchField";
 import Select from "../../components/ui/Select";
 import { Headings } from "../../components/ui/SortHeading";
+import TableTools from "../../components/ui/TableTools";
 import { fetchUploads, fetchUploadTypes } from "../../lib/api";
 import { formatDateTime } from "../../lib/format";
 import { skeletonRows } from "../../lib/paginate";
-import { useListParams } from "../../lib/useListParams";
 import { useResource } from "../../lib/useResource";
+import ReportForm from "../reports/ReportForm";
+import { useReportFilters } from "../reports/useReportFilters";
 import StatusBadge from "./StatusBadge";
 import { isPending, pendingKey, period, uploadSize } from "./uploadFormat";
 import UploadPanel from "./UploadPanel";
@@ -58,7 +58,6 @@ function FailReason({ upload }) {
 }
 
 const SORT_KEYS = {
-  "#": "id",
   File: "file",
   Type: "type",
   "Dates in file": "period",
@@ -69,14 +68,15 @@ const SORT_KEYS = {
 export default function Uploads() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { page, pageSize, get, update, sort, sortBy } = useListParams();
+  const form = useReportFilters(["type", "search", "from", "to"], {
+    atOnce: true,
+  });
+  const { page, pageSize, get, update, sort, sortBy } = form;
+  const { asked, draft, setDraft } = form;
   const filters = {
     page,
     pageSize,
-    type: get("type"),
-    search: get("search"),
-    from: get("from"),
-    to: get("to"),
+    ...asked,
     sort: sort.name,
     dir: sort.down ? "down" : "",
   };
@@ -103,12 +103,7 @@ export default function Uploads() {
     if (pastEnd) update({ page: lastPage });
   }, [pastEnd, lastPage, update]);
 
-  const filtered = !!(
-    filters.type ||
-    filters.search ||
-    filters.from ||
-    filters.to
-  );
+  const filtered = ["type", "search", "from", "to"].some(get);
   const emptyText = (
     <EmptyState
       icon={<UploadIcon size={26} />}
@@ -162,61 +157,28 @@ export default function Uploads() {
         }
       />
 
-      <div className="table-toolbar">
-        <SearchField
-          label="Search"
-          placeholder="File name or person"
-          value={filters.search}
-          onChange={(search) => update({ search })}
-        />
+      <ReportForm
+        filters={form}
+        placeholder="File name or person"
+        dateName="Uploaded"
+        busy={refreshing && !rows.some(isPending)}
+        onGenerate={() => form.submit((_, same) => same && reload())}
+      >
         <div className="toolbar-field">
           <span>Type</span>
           <Select
             label="Type"
-            value={filters.type}
+            value={draft.type}
             options={[
               { value: "", label: "All" },
               ...(types.data ?? [])
                 .filter((t) => t.available)
                 .map((t) => ({ value: t.key, label: t.label })),
             ]}
-            onChange={(type) => update({ type })}
+            onChange={(type) => setDraft({ ...draft, type })}
           />
         </div>
-        <div className="toolbar-field">
-          <span>Uploaded from</span>
-          <DatePicker
-            label="Uploaded from"
-            value={filters.from}
-            max={filters.to || undefined}
-            onChange={(from) => update({ from })}
-          />
-        </div>
-        <div className="toolbar-field">
-          <span>Uploaded to</span>
-          <DatePicker
-            label="Uploaded to"
-            value={filters.to}
-            min={filters.from || undefined}
-            onChange={(to) => update({ to })}
-          />
-        </div>
-        {filtered && (
-          <button
-            type="button"
-            className="btn btn-link"
-            onClick={() => update({ type: "", search: "", from: "", to: "" })}
-          >
-            Clear filters
-          </button>
-        )}
-        <Link
-          to="/data-uploads/records"
-          className="btn btn-secondary upl-records-link"
-        >
-          Search records
-        </Link>
-      </div>
+      </ReportForm>
 
       {[error, types.error, actions.error].filter(Boolean).map((message) => (
         <p key={message} className="page-banner page-banner-error" role="alert">
@@ -240,6 +202,11 @@ export default function Uploads() {
           className={`upl-list ${refreshing && !rows.some(isPending) ? "is-refreshing" : ""}`}
           aria-busy={refreshing}
         >
+          <TableTools count={data.total} noun="upload">
+            <Link to="/data-uploads/records" className="btn btn-secondary">
+              Search records
+            </Link>
+          </TableTools>
           <div className="table-wrap table-desktop table-scroll">
             <table className="data-table table-auto upl-history">
               <thead>
@@ -260,9 +227,9 @@ export default function Uploads() {
                     </td>
                   </tr>
                 )}
-                {rows.map((row) => (
+                {rows.map((row, i) => (
                   <tr key={row.dumpId}>
-                    <td>{row.dumpId}</td>
+                    <td>{(data.page - 1) * data.pageSize + i + 1}</td>
                     <td className="upl-name">
                       {row.fileName}
                       <FailReason upload={row} />
@@ -290,10 +257,12 @@ export default function Uploads() {
 
           <div className="mobile-card-list">
             {rows.length === 0 && <p className="table-empty">{emptyText}</p>}
-            {rows.map((row) => (
+            {rows.map((row, i) => (
               <article className="mobile-card upl-card" key={row.dumpId}>
                 <div className="mobile-card-top">
-                  <span className="mobile-card-index">#{row.dumpId}</span>
+                  <span className="mobile-card-index">
+                    #{(data.page - 1) * data.pageSize + i + 1}
+                  </span>
                   <strong className="mobile-card-id">{row.fileName}</strong>
                   <StatusBadge status={row.status} />
                 </div>

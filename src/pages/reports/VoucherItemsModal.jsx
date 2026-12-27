@@ -98,6 +98,7 @@ export default function VoucherItemsModal({ voucher, onClose }) {
             <table className="data-table upl-rows">
               <thead>
                 <tr>
+                  <th>#</th>
                   {COLUMNS.map(([name, heading, kind]) => (
                     <SortHeading
                       key={name}
@@ -117,8 +118,9 @@ export default function VoucherItemsModal({ voucher, onClose }) {
                   Array.from({ length: voucher.itemCount }, (_, i) => ({
                     rowId: i,
                   }))
-                ).map((item) => (
+                ).map((item, i) => (
                   <tr key={item.rowId}>
+                    <td>{i + 1}</td>
                     {COLUMNS.map(([name, , kind]) => (
                       <td key={name} className={numeric(kind)}>
                         {!data ?

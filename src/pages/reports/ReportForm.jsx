@@ -5,7 +5,8 @@ import EmptyState from "../../components/ui/EmptyState";
 import "./reconciliation.css";
 
 /**
- * The bar over a report: its own fields (children), search, dates, Generate.
+ * The bar over a table: its own fields (children), search, dates if it has
+ * any (dateName), Generate and Reset.
  * filters: what useReportFilters returned. question: shown until a report is
  * asked for; not needed by one that shows at once.
  */
@@ -17,6 +18,8 @@ export default function ReportForm({
   question,
   busy,
   onGenerate,
+  onReset,
+  searchLabel = "Search",
   actions,
   children,
 }) {
@@ -32,7 +35,7 @@ export default function ReportForm({
       >
         {children}
         <label className="toolbar-field toolbar-grow">
-          <span>Search</span>
+          <span>{searchLabel}</span>
           <input
             className="control"
             type="search"
@@ -41,27 +44,38 @@ export default function ReportForm({
             onChange={(e) => setDraft({ ...draft, search: e.target.value })}
           />
         </label>
-        <div className="toolbar-field">
-          <span>{dateName} from</span>
-          <DatePicker
-            label={`${dateName} from`}
-            value={draft.from}
-            max={draft.to || today}
-            onChange={(from) => setDraft({ ...draft, from })}
-          />
-        </div>
-        <div className="toolbar-field">
-          <span>{dateName} to</span>
-          <DatePicker
-            label={`${dateName} to`}
-            value={draft.to}
-            min={draft.from || undefined}
-            max={today}
-            onChange={(to) => setDraft({ ...draft, to })}
-          />
-        </div>
+        {dateName && (
+          <>
+            <div className="toolbar-field">
+              <span>{dateName} from</span>
+              <DatePicker
+                label={`${dateName} from`}
+                value={draft.from}
+                max={draft.to || today}
+                onChange={(from) => setDraft({ ...draft, from })}
+              />
+            </div>
+            <div className="toolbar-field">
+              <span>{dateName} to</span>
+              <DatePicker
+                label={`${dateName} to`}
+                value={draft.to}
+                min={draft.from || undefined}
+                max={today}
+                onChange={(to) => setDraft({ ...draft, to })}
+              />
+            </div>
+          </>
+        )}
         <button type="submit" className="btn btn-primary" disabled={busy}>
           {busy ? "Generating…" : "Generate"}
+        </button>
+        <button
+          type="button"
+          className="btn btn-secondary"
+          onClick={() => (onReset ?? filters.reset)()}
+        >
+          Reset
         </button>
         {actions}
       </form>

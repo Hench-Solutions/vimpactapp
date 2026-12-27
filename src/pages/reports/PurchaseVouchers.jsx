@@ -3,12 +3,13 @@ import { useCallback, useState } from "react";
 import { ListSkeleton } from "../../components/LoadingState";
 import Pagination from "../../components/ui/Pagination";
 import SortHeading from "../../components/ui/SortHeading";
+import TableTools from "../../components/ui/TableTools";
 import { fetchPurchases } from "../../lib/api";
 import { paginate, skeletonRows } from "../../lib/paginate";
 import { invalidate, useResource } from "../../lib/useResource";
 import { amount, fileDate } from "../uploads/uploadFormat";
 import DownloadButtons from "./DownloadButtons";
-import { downloadExcel, downloadPdf, period } from "./reportFile";
+import { downloadExcel, downloadPdf, numbered, period } from "./reportFile";
 import ReportForm from "./ReportForm";
 import { sortRows } from "./reportRows";
 import { useReportFilters } from "./useReportFilters";
@@ -25,7 +26,7 @@ const COLUMNS = [
   { heading: "GST", kind: "money", value: (v) => v.gst, right: true },
   { heading: "Total", kind: "money", value: (v) => v.total, right: true },
 ];
-const HEADINGS = ["S. No.", ...COLUMNS.map((c) => c.heading)];
+const HEADINGS = ["#", ...COLUMNS.map((c) => c.heading)];
 const EMPTY = "No purchase vouchers match these filters.";
 
 const keyOf = (v) => JSON.stringify([v.supplier, v.billNo]);
@@ -56,8 +57,7 @@ export default function PurchaseVouchers() {
   const table = {
     title: "Purchase Vouchers",
     note: `Dates: ${period(asked)} · ${rows.length} vouchers`,
-    columns: COLUMNS,
-    rows,
+    ...numbered(COLUMNS, rows),
   };
 
   const billButton = (v) => (
@@ -106,22 +106,18 @@ export default function PurchaseVouchers() {
           className={refreshing ? "is-refreshing" : ""}
           aria-busy={refreshing}
         >
-          <div className="recon-tools">
-            <b>
-              {rows.length.toLocaleString("en-IN")} voucher
-              {rows.length === 1 ? "" : "s"}
-            </b>
+          <TableTools count={rows.length} noun="voucher">
             <DownloadButtons
               disabled={!rows.length || refreshing}
               onExcel={() => downloadExcel(name, table)}
               onPdf={() => downloadPdf(name, [table])}
             />
-          </div>
+          </TableTools>
           <div className="table-wrap table-desktop table-scroll">
             <table className="data-table table-auto upl-rows">
               <thead>
                 <tr>
-                  <th>S. No.</th>
+                  <th>#</th>
                   {COLUMNS.map(({ heading, right }) => (
                     <SortHeading
                       key={heading}
@@ -165,9 +161,12 @@ export default function PurchaseVouchers() {
 
           <div className="mobile-card-list">
             {rows.length === 0 && <p className="table-empty">{EMPTY}</p>}
-            {shown.rows.map((v) => (
+            {shown.rows.map((v, i) => (
               <article className="mobile-card" key={keyOf(v)}>
                 <div className="mobile-card-top">
+                  <span className="mobile-card-index">
+                    #{shown.start + i + 1}
+                  </span>
                   <b>{v.supplier}</b>
                   {billButton(v)}
                 </div>

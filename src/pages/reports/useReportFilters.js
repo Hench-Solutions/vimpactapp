@@ -5,19 +5,21 @@ import { useListParams } from "../../lib/useListParams";
 import { yearStart } from "./reportRows";
 
 /**
- * A report's filters: `draft` is what is typed or chosen, `asked` what the
- * report on screen was made with. A change counts once Generate is pressed.
- * names: the filters, always with "from" and "to".
- * atOnce: the report for this financial year shows without pressing Generate.
+ * A screen's filters: `draft` is what is typed or chosen, `asked` what the
+ * table on screen was made with. A change counts once Generate is pressed.
+ * names: the filters. With "from" and "to" they start as this financial year.
+ * atOnce: the table shows without pressing Generate.
  */
 export function useReportFilters(names, { atOnce = false } = {}) {
   const { page, pageSize, get, update, sort, sortBy } = useListParams();
   const given = Object.fromEntries(names.map((name) => [name, get(name)]));
   const chosen = Object.values(given).some(Boolean);
   const today = toIsoDay(new Date());
-  // A report opens ready for this financial year up to today.
-  const start =
-    chosen ? given : { ...given, from: yearStart(today), to: today };
+  const blank = Object.fromEntries(names.map((name) => [name, ""]));
+  const dated = names.includes("from");
+  // A dated screen opens ready for this financial year up to today.
+  const fresh = dated ? { ...blank, from: yearStart(today), to: today } : blank;
+  const start = chosen ? given : fresh;
   const asked = atOnce ? start : given;
   const generated = atOnce || chosen;
   const [draft, setDraft] = useState(start);
@@ -32,7 +34,7 @@ export function useReportFilters(names, { atOnce = false } = {}) {
 
   /** Asks for the draft; refresh(draft, same) must get its data anew. */
   function submit(refresh) {
-    if (!Object.values(draft).some((value) => value.trim())) {
+    if (dated && !Object.values(draft).some((value) => value.trim())) {
       setNeeded("Choose a date range or enter some text first.");
       return;
     }
@@ -42,8 +44,15 @@ export function useReportFilters(names, { atOnce = false } = {}) {
     if (!same) update(draft);
   }
 
+  /** Back to how the screen opens; extra: other address values to clear. */
+  function reset(extra) {
+    setNeeded("");
+    setDraft(fresh);
+    update({ ...blank, ...extra });
+  }
+
   return {
-    ...{ page, pageSize, get, update, today },
+    ...{ reset, page, pageSize, get, update, today },
     ...{ asked, generated, draft, setDraft, needed, submit, sort, sortBy },
   };
 }

@@ -1,9 +1,8 @@
 import Pagination from "../../components/ui/Pagination";
 import SortHeading from "../../components/ui/SortHeading";
+import TableTools from "../../components/ui/TableTools";
 
 export default function LabelTable({
-  search,
-  setSearch,
   setTablePage,
   printSelected,
   summary,
@@ -28,19 +27,7 @@ export default function LabelTable({
   const order = { sort, onSort: sortBy };
   return (
     <div className="lbl-rows">
-      <div className="table-toolbar lbl-toolbar">
-        <label className="lbl-search toolbar-field">
-          <span>Search</span>
-          <input
-            type="search"
-            placeholder="Invoice, party, item, Sku code, PO, docket or transporter"
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setTablePage(1);
-            }}
-          />
-        </label>
+      <TableTools count={visibleRows.length} noun="item">
         <button
           type="button"
           className="btn btn-primary"
@@ -49,7 +36,7 @@ export default function LabelTable({
         >
           Print {summary.labels} label{summary.labels === 1 ? "" : "s"}
         </button>
-      </div>
+      </TableTools>
 
       <div className="table-wrap lbl-table-wrap">
         <table className="data-table lbl-table">
@@ -64,6 +51,7 @@ export default function LabelTable({
                   disabled={!selectableVisible.length}
                 />
               </th>
+              <th className="col-no">#</th>
               <SortHeading name="bill" className="col-bill" {...order}>
                 Invoice / Party
               </SortHeading>
@@ -85,12 +73,12 @@ export default function LabelTable({
           <tbody>
             {visibleRows.length === 0 && (
               <tr>
-                <td colSpan={7} className="table-empty">
+                <td colSpan={8} className="table-empty">
                   No rows match the search.
                 </td>
               </tr>
             )}
-            {shown.rows.map((row) => {
+            {shown.rows.map((row, n) => {
               const range = rangeById[row.id];
               const bad = row.errors.length > 0;
               return (
@@ -111,6 +99,7 @@ export default function LabelTable({
                       onChange={() => toggleRow(row.id)}
                     />
                   </td>
+                  <td className="col-no">{shown.start + n + 1}</td>
                   <td className="col-bill">
                     <div className="mono">{row.bill}</div>
                     {row.party && (

@@ -15,6 +15,9 @@ export default function LabelUpload({
   setDates,
   findInvoices,
   saved,
+  search,
+  setSearch,
+  reset,
 }) {
   return (
     <>
@@ -22,14 +25,24 @@ export default function LabelUpload({
         <div>
           <h3>Find invoices by date</h3>
           <p>
-            Choose the invoice dates and press Search. Invoices from every saved
-            sales Excel in those dates are loaded for printing.
+            Choose the invoice dates and press Generate. Invoices from every
+            saved sales Excel in those dates are loaded for printing.
           </p>
           {!dates.from && !dates.to && (
             <small className="lbl-find-hint">Choose at least one date.</small>
           )}
         </div>
+        {/* No form: Enter in the search box must not replace a loaded file. */}
         <div className="lbl-find-form">
+          <label className="lbl-search toolbar-field">
+            <span>Search</span>
+            <input
+              type="search"
+              placeholder="Invoice, party, item, Sku code, PO, docket or transporter"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </label>
           <div className="toolbar-field">
             <span>Invoice date from</span>
             <DatePicker
@@ -54,7 +67,10 @@ export default function LabelUpload({
             disabled={reading || (!dates.from && !dates.to)}
             onClick={findInvoices}
           >
-            {reading ? "Searching…" : "Search"}
+            {reading ? "Generating…" : "Generate"}
+          </button>
+          <button type="button" className="btn btn-secondary" onClick={reset}>
+            Reset
           </button>
         </div>
       </section>

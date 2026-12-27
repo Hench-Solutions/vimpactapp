@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 
 import Pagination from "../../components/ui/Pagination";
-import SearchField from "../../components/ui/SearchField";
+import TableTools from "../../components/ui/TableTools";
 import { fetchUploadRows } from "../../lib/api";
 import { skeletonRows } from "../../lib/paginate";
-import { useListParams } from "../../lib/useListParams";
 import { useResource } from "../../lib/useResource";
+import ReportForm from "../reports/ReportForm";
+import { useReportFilters } from "../reports/useReportFilters";
 import InvoiceItemsModal from "./InvoiceItemsModal";
 import RowsTable, { RowsSkeleton } from "./RowsTable";
 
@@ -15,9 +16,10 @@ import RowsTable, { RowsSkeleton } from "./RowsTable";
  */
 export default function UploadRows({ dumpId, columns, grouped }) {
   const [invoice, setInvoice] = useState(null);
-  const { page, pageSize, get, update, sort, sortBy } = useListParams();
+  const form = useReportFilters(["search"], { atOnce: true });
+  const { page, pageSize, update, sort, sortBy } = form;
   const dir = sort.down ? "down" : "";
-  const search = get("search");
+  const { search } = form.asked;
   const key = `upload-rows:${dumpId}:${JSON.stringify([page, pageSize, search, sort.name, dir])}`;
   const fetcher = useCallback(
     () =>
@@ -30,9 +32,11 @@ export default function UploadRows({ dumpId, columns, grouped }) {
       }),
     [dumpId, page, pageSize, search, sort.name, dir],
   );
-  const { data, error, loading, refreshing } = useResource(key, fetcher, {
-    keepPrevious: true,
-  });
+  const { data, error, loading, refreshing, reload } = useResource(
+    key,
+    fetcher,
+    { keepPrevious: true },
+  );
 
   // A saved link can ask for a page past the last one.
   const lastPage = data ? Math.ceil(data.total / data.pageSize) : 0;
@@ -43,18 +47,17 @@ export default function UploadRows({ dumpId, columns, grouped }) {
 
   return (
     <>
-      <div className="table-toolbar">
-        <SearchField
-          label="Search rows"
-          placeholder={
-            grouped ?
-              "Bill no, PO, docket, SKU or party"
-            : "References and names in this file"
-          }
-          value={search}
-          onChange={(next) => update({ search: next })}
-        />
-      </div>
+      <ReportForm
+        filters={form}
+        searchLabel="Search rows"
+        placeholder={
+          grouped ?
+            "Bill no, PO, docket, SKU or party"
+          : "References and names in this file"
+        }
+        busy={refreshing}
+        onGenerate={() => form.submit((_, same) => same && reload())}
+      />
       {error && (
         <p className="page-banner page-banner-error" role="alert">
           {error}
@@ -72,11 +75,16 @@ export default function UploadRows({ dumpId, columns, grouped }) {
           className={refreshing ? "is-refreshing" : ""}
           aria-busy={refreshing}
         >
+          <TableTools
+            count={data.total}
+            noun={data.grouped ? "invoice" : "row"}
+          />
           {/* A wide table that scrolls both ways, on phones too: it mirrors the sheet. */}
           <RowsTable
             columns={data.columns}
             items={data.items}
             grouped={data.grouped}
+            start={(data.page - 1) * data.pageSize}
             sort={sort}
             onSort={sortBy}
             onOpen={(row) => setInvoice(row.BillNo)}

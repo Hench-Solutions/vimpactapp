@@ -1051,9 +1051,13 @@
 .table-page {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 10px;
 }
 
+/* The client wants the search panel close to its table. */
+.table-page .table-toolbar {
+  padding: 12px 16px;
+}
 .table-toolbar {
   display: flex;
   align-items: flex-end;
@@ -1063,6 +1067,50 @@
   border-radius: 14px;
   padding: 18px 20px;
   box-shadow: var(--shadow);
+}
+
+/* Over a table: how many on the left; views, actions and files on the right. */
+.table-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-bottom: 8px;
+}
+/* The note under the count wraps before the actions drop to a new line. */
+.table-count {
+  display: grid;
+  flex: 1 1 105px;
+  gap: 2px;
+  min-width: 0;
+}
+.table-count > span {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+.table-count b {
+  white-space: nowrap;
+  font-size: 15px;
+}
+.table-count small {
+  color: var(--ink-soft);
+  font-size: 12.5px;
+}
+.table-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 10px;
+  margin-left: auto;
+}
+.report-files {
+  display: flex;
+  flex-shrink: 0;
+  gap: 8px;
 }
 
 .table-wrap {
@@ -1094,7 +1142,8 @@
 }
 /* A heading that sorts looks like the heading it is. */
 .sort-head {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
   padding: 0;
   border: 0;
   background: none;
@@ -1107,13 +1156,28 @@
   cursor: pointer;
 }
 /* The arrow follows the last word, however the heading wraps. */
-.sort-head > span {
+/* Both arrows always show; the sorted one stands out. */
+.sort-icon {
+  display: inline-flex;
+  flex: none;
+  flex-direction: column;
   margin-left: 6px;
-  font-size: 10px;
-  opacity: 0.45;
+  vertical-align: middle;
+  font-size: 11px;
+  line-height: 0.9;
 }
-.sort-head:hover > span,
-[aria-sort] .sort-head > span {
+.sort-icon i {
+  font-style: normal;
+  opacity: 0.7;
+}
+.sort-icon[data-dir] i {
+  opacity: 0.2;
+}
+.sort-icon[data-dir="ascending"] i:first-child,
+.sort-icon[data-dir="descending"] i:last-child {
+  opacity: 1;
+}
+.sort-head:hover .sort-icon:not([data-dir]) i {
   opacity: 1;
 }
 .sort-head:focus-visible {
@@ -1473,7 +1537,7 @@
 }
 .pur-row {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px;
   padding: 10px 12px;

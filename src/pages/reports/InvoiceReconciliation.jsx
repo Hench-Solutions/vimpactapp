@@ -1,4 +1,12 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import {
+  Fragment,
+  useCallback,
+  useEffectEvent,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 import { Link } from "react-router-dom";
 
@@ -7,6 +15,7 @@ import EmptyState from "../../components/ui/EmptyState";
 import Pagination from "../../components/ui/Pagination";
 import Select from "../../components/ui/Select";
 import SortHeading from "../../components/ui/SortHeading";
+import TableTools from "../../components/ui/TableTools";
 import {
   fetchOperational,
   fetchReconciliation,
@@ -187,7 +196,10 @@ export default function InvoiceReconciliation({ operational = false }) {
 
   const rows = useMemo(() => {
     const all = data?.rows ?? [];
-    return sort.name ? sortRows(all, (r) => r[sort.name], sort.down) : all;
+    const sorted =
+      sort.name ? sortRows(all, (r) => r[sort.name], sort.down) : all;
+    // "#" counts the rows as they are shown, on screen and in the files.
+    return sorted.map((r, i) => ({ ...r, SNo: i + 1 }));
   }, [data, sort.name, sort.down]);
   const shown = paginate(rows, page, pageSize);
   const starts = new Set((data?.groups ?? []).map(([, first]) => first));
@@ -196,8 +208,15 @@ export default function InvoiceReconciliation({ operational = false }) {
   const [section, setSection] = useState(0);
   /** Where each group begins, from the table's left edge. */
   const groupStarts = () => {
-    const ths = [...wrapRef.current.querySelectorAll(".recon-band th")];
-    return ths.map((th) => th.offsetLeft - ths[0].offsetLeft);
+    const ths = wrapRef.current.querySelectorAll(
+      ".recon-band th:not(.recon-band-rest)",
+    );
+    // Rects, not offsetLeft: that is not measured from the table itself.
+    const left = wrapRef.current.querySelector("table").getBoundingClientRect();
+    // The first title stays in view, so where it now is says nothing.
+    return [...ths].map((th, i) =>
+      i ? th.getBoundingClientRect().left - left.left : 0,
+    );
   };
   /** How much of the table the fixed columns cover; on a small screen none are fixed. */
   const fixedWidth = () => {
@@ -215,14 +234,44 @@ export default function InvoiceReconciliation({ operational = false }) {
         : "smooth",
     });
   const followScroll = () => {
-    const edge = wrapRef.current.scrollLeft + fixedWidth() + 40;
+    const { scrollLeft, clientWidth, scrollWidth } = wrapRef.current;
+    // The last part can be too narrow to reach the left edge.
+    const atEnd = scrollLeft > 0 && scrollLeft + clientWidth >= scrollWidth - 2;
+    const edge = scrollLeft + fixedWidth() + 40;
     setSection(
-      Math.max(
-        0,
-        groupStarts().findLastIndex((start) => start <= edge),
-      ),
+      atEnd ?
+        data.groups.length - 1
+      : Math.max(
+          0,
+          groupStarts().findLastIndex((start) => start <= edge),
+        ),
     );
   };
+
+  // A new report opens at its result.
+  const listed = Boolean(data && !busy && data.counts.length > 0);
+  const showResult = useEffectEvent(() => {
+    const i = data.groups.findIndex(([, first]) => first === "Status");
+    if (i > 0)
+      wrapRef.current.scrollTo({ left: groupStarts()[i] - fixedWidth() });
+  });
+  // Columns settle after the first draw (the web font), so follow the table's
+  // width until someone scrolls.
+  useLayoutEffect(() => {
+    if (!listed) return;
+    const wrap = wrapRef.current;
+    let at;
+    const follow = () => {
+      if (at !== undefined && wrap.scrollLeft !== at) return;
+      showResult();
+      at = wrap.scrollLeft;
+    };
+    // Once now: the observer waits for a frame, which a hidden tab never draws.
+    follow();
+    const observer = new ResizeObserver(follow);
+    observer.observe(wrap.querySelector("table"));
+    return () => observer.disconnect();
+  }, [listed]);
 
   const note = [
     asked.from && `From ${formatDate(asked.from)}`,
@@ -323,31 +372,30 @@ export default function InvoiceReconciliation({ operational = false }) {
             selected={asked.status}
             onSelect={pickStatus}
           />
-          <div className="recon-tools">
-            <div>
-              <span>
-                <b>
-                  {rows.length.toLocaleString("en-IN")} invoice
-                  {rows.length === 1 ? "" : "s"}
-                </b>
-                {asked.status && (
-                  <button
-                    type="button"
-                    className={`status-badge recon-filter ${statusTone(asked.status)}`}
-                    title="Show every status"
-                    aria-label={`${asked.status}, show every status`}
-                    onClick={() => pickStatus(asked.status)}
-                  >
-                    {asked.status} <span aria-hidden="true">×</span>
-                  </button>
-                )}
-              </span>
-              <small title="Days are counted to today. The files may not reach that far.">
-                {data.asOf && `IRN up to ${formatDate(data.asOf)}`}
-                {data.asOf && data.bankUpTo && " · "}
-                {data.bankUpTo && `Bank up to ${formatDate(data.bankUpTo)}`}
-              </small>
-            </div>
+          <TableTools
+            count={rows.length}
+            noun="invoice"
+            badge={
+              asked.status && (
+                <button
+                  type="button"
+                  className={`status-badge recon-filter ${statusTone(asked.status)}`}
+                  title="Show every status"
+                  aria-label={`${asked.status}, show every status`}
+                  onClick={() => pickStatus(asked.status)}
+                >
+                  {asked.status} <span aria-hidden="true">×</span>
+                </button>
+              )
+            }
+            noteTitle="Days are counted to today. The files may not reach that far."
+            note={[
+              data.asOf && `IRN up to ${formatDate(data.asOf)}`,
+              data.bankUpTo && `Bank up to ${formatDate(data.bankUpTo)}`,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          >
             <nav className="recon-jumps" aria-label="Go to a part of the table">
               {data.groups.map(([title, first], i) => (
                 <button
@@ -366,7 +414,7 @@ export default function InvoiceReconciliation({ operational = false }) {
               onExcel={() => downloadReconciliation(data, rows, asked.party)}
               onPdf={() => reconciliationPdf(data, rows, asked.party, note)}
             />
-          </div>
+          </TableTools>
           <div
             ref={wrapRef}
             onScroll={followScroll}
@@ -378,29 +426,46 @@ export default function InvoiceReconciliation({ operational = false }) {
             <table className="data-table upl-rows recon-table">
               <thead>
                 <tr className="recon-band">
-                  {bands(data.columns, data.groups).map((band, i) => (
-                    <th
-                      key={band.title}
-                      colSpan={band.span}
-                      // By its own group, so a group keeps its colour in both reports.
-                      className={`recon-band-${BAND_OF[band.title] ?? i} ${i > 0 ? "recon-gstart" : ""}`}
-                    >
-                      <span>{band.title}</span>
-                    </th>
-                  ))}
+                  {bands(data.columns, data.groups).map((band, i) => {
+                    // By its own group, so a group keeps its colour in both reports.
+                    const tone = `recon-band-${BAND_OF[band.title] ?? i}`;
+                    // The first title sits over the fixed columns, to stay in view.
+                    const split = i === 0 && band.span > STICKY;
+                    return (
+                      <Fragment key={band.title}>
+                        <th
+                          colSpan={split ? STICKY : band.span}
+                          className={`${tone} ${split ? "recon-band-fixed" : ""} ${i > 0 ? "recon-gstart" : ""}`}
+                        >
+                          <span>{band.title}</span>
+                        </th>
+                        {split && (
+                          <th
+                            colSpan={band.span - STICKY}
+                            className={`${tone} recon-band-rest`}
+                            aria-hidden="true"
+                          />
+                        )}
+                      </Fragment>
+                    );
+                  })}
                 </tr>
                 <tr>
-                  {data.columns.map((c, i) => (
-                    <SortHeading
-                      key={c.name}
-                      name={c.name}
-                      sort={sort}
-                      onSort={sortBy}
-                      className={columnClass(c, i, starts)}
-                    >
-                      {c.heading}
-                    </SortHeading>
-                  ))}
+                  {data.columns.map((c, i) =>
+                    c.name === "SNo" ?
+                      <th key={c.name} className={columnClass(c, i, starts)}>
+                        {c.heading}
+                      </th>
+                    : <SortHeading
+                        key={c.name}
+                        name={c.name}
+                        sort={sort}
+                        onSort={sortBy}
+                        className={columnClass(c, i, starts)}
+                      >
+                        {c.heading}
+                      </SortHeading>,
+                  )}
                 </tr>
               </thead>
               <tbody>

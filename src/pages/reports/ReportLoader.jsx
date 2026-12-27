@@ -43,8 +43,8 @@ export default function ReportLoader({ party, operational }) {
           </dl>
         </header>
       </section>
-      <div className="recon-tools" aria-hidden="true">
-        <div>
+      <div className="table-tools" aria-hidden="true">
+        <div className="table-count">
           <b>
             <Bone width={100} line />
           </b>

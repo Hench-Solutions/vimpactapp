@@ -6,6 +6,7 @@ import {
   fetchLabelUploadStatus,
   uploadDataFile,
 } from "../../lib/api";
+import { toIsoDay } from "../../lib/format";
 import {
   computeBoxNumbering,
   labelRowsFromUpload,
@@ -13,7 +14,7 @@ import {
 } from "../../lib/labelExcel";
 import { paginate } from "../../lib/paginate";
 import { useSort } from "../../lib/useSort";
-import { sortRows } from "../reports/reportRows";
+import { sortRows, yearStart } from "../reports/reportRows";
 import BoxLabel from "./BoxLabel";
 import {
   buildLabels,
@@ -30,6 +31,12 @@ import LabelUpload from "./LabelUpload";
 import PrinterHelp from "./PrinterHelp";
 
 import "./labels.css";
+
+/** This financial year up to today, as every screen's dates start. */
+function startDates() {
+  const today = toIsoDay(new Date());
+  return { from: yearStart(today), to: today };
+}
 
 const SAVE_POLL_MS = 1500;
 const SAVE_POLLS = 40;
@@ -70,7 +77,7 @@ export default function LabelPrinting() {
   const [printJob, setPrintJob] = useState(null);
   const [toolsOpen, setToolsOpen] = useState(false); // preview & settings section, collapsed by default
   const inputRef = useRef(null);
-  const [dates, setDates] = useState({ from: "", to: "" });
+  const [dates, setDates] = useState(startDates);
   const [saved, setSaved] = useState(null); // { ok, message } for a file chosen here
   const latestSave = useRef(0); // only the newest file's result is shown
 
@@ -151,11 +158,9 @@ export default function LabelPrinting() {
 
   function load(loaded) {
     setFile(loaded);
-    setSelected(
-      new Set(loaded.rows.filter((r) => !r.errors.length).map((r) => r.id)),
-    );
+    // Nothing is ticked: the user picks what to print.
+    setSelected(new Set());
     setRanges({});
-    setSearch("");
     setTablePage(1);
     setPreviewId(null);
   }
@@ -184,6 +189,8 @@ export default function LabelPrinting() {
 
   function handleFile(f) {
     if (!f) return;
+    // An earlier search could hide the new file's rows.
+    setSearch("");
     read(f.name, async () => {
       const parsed = { name: f.name, ...(await readLabelExcel(f)) };
       saveForReconciliation(f);
@@ -281,6 +288,16 @@ export default function LabelPrinting() {
         setDates={setDates}
         findInvoices={findInvoices}
         saved={saved}
+        search={search}
+        setSearch={(text) => {
+          setSearch(text);
+          setTablePage(1);
+        }}
+        reset={() => {
+          setDates(startDates());
+          setSearch("");
+          setTablePage(1);
+        }}
       />
 
       {file && (
@@ -305,8 +322,6 @@ export default function LabelPrinting() {
               sortBy(name);
               setTablePage(1);
             }}
-            search={search}
-            setSearch={setSearch}
             setTablePage={setTablePage}
             printSelected={printSelected}
             summary={summary}

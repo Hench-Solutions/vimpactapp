@@ -149,6 +149,7 @@ export default function ReconciliationWorking({ bill, onClose }) {
                 <table className="data-table recon-working-table">
                   <thead>
                     <tr>
+                      <th>#</th>
                       <th>Payment date</th>
                       <th>UTR</th>
                       <th>Type</th>
@@ -161,6 +162,7 @@ export default function ReconciliationWorking({ bill, onClose }) {
                   <tbody>
                     {data.payments.map((p, i) => (
                       <tr key={`${p.utr}-${i}`}>
+                        <td>{i + 1}</td>
                         <td>{fileDate(p.date)}</td>
                         <td className="recon-mono">{p.utr ?? "—"}</td>
                         <td>{p.kind}</td>

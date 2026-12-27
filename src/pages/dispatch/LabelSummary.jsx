@@ -59,7 +59,7 @@ export default function LabelSummary({ file, summary }) {
           </b>
         </div>
         <div className="good">
-          <span>Labels to print</span>
+          <span>Print Setting</span>
           <b>{summary.labels}</b>
         </div>
       </div>

@@ -2,14 +2,14 @@ import { useCallback, useEffect, useState } from "react";
 
 import { Link } from "react-router-dom";
 
-import DatePicker from "../../components/ui/DatePicker";
 import Pagination from "../../components/ui/Pagination";
-import SearchField from "../../components/ui/SearchField";
 import Select from "../../components/ui/Select";
+import TableTools from "../../components/ui/TableTools";
 import { fetchRecords, fetchUploadTypes } from "../../lib/api";
 import { skeletonRows } from "../../lib/paginate";
-import { useListParams } from "../../lib/useListParams";
 import { useResource } from "../../lib/useResource";
+import ReportForm from "../reports/ReportForm";
+import { useReportFilters } from "../reports/useReportFilters";
 import InvoiceItemsModal from "./InvoiceItemsModal";
 import RowsTable, { RowsSkeleton } from "./RowsTable";
 
@@ -60,20 +60,21 @@ function DocumentResults({ doc, onOpen, onShowAll }) {
  */
 export default function Records() {
   const [invoice, setInvoice] = useState(null);
-  const { page, pageSize, get, update, sort, sortBy } = useListParams();
+  const form = useReportFilters(["type", "search", "from", "to"], {
+    atOnce: true,
+  });
+  const { page, pageSize, get, update, sort, sortBy } = form;
+  const { asked, draft, setDraft } = form;
   const types = useResource("file-types", fetchUploadTypes);
   const available = (types.data ?? []).filter((t) => t.available);
   const typeKey =
-    available.find((t) => t.key === get("type"))?.key ??
-    (types.data ? ALL : "");
+    available.find((t) => t.key === asked.type)?.key ?? (types.data ? ALL : "");
   const all = typeKey === ALL;
   const type = available.find((t) => t.key === typeKey);
   const grouped = isGrouped(type);
   const filters = {
+    ...asked,
     type: typeKey,
-    search: get("search"),
-    from: get("from"),
-    to: get("to"),
     page,
     pageSize,
     sort: sort.name,
@@ -82,12 +83,14 @@ export default function Records() {
   const key = `records:${JSON.stringify(filters)}`;
   // Nothing to ask for until the document list has loaded.
   const fetcher = useCallback(() => {
-    const asked = JSON.parse(key.slice("records:".length));
-    return asked.type ? fetchRecords(asked) : Promise.resolve(null);
+    const wanted = JSON.parse(key.slice("records:".length));
+    return wanted.type ? fetchRecords(wanted) : Promise.resolve(null);
   }, [key]);
-  const { data, error, loading, refreshing } = useResource(key, fetcher, {
-    keepPrevious: true,
-  });
+  const { data, error, loading, refreshing, reload } = useResource(
+    key,
+    fetcher,
+    { keepPrevious: true },
+  );
 
   // A saved link can ask for a page past the last one.
   const lastPage = data?.pageSize ? Math.ceil(data.total / data.pageSize) : 0;
@@ -96,65 +99,38 @@ export default function Records() {
     if (pastEnd) update({ page: lastPage });
   }, [pastEnd, lastPage, update]);
 
-  const filtered = filters.search || filters.from || filters.to;
+  const filtered = ["search", "from", "to"].some(get);
 
   return (
     <div className="table-page">
       <Link to="/data-uploads" className="btn btn-link upl-back">
         ← Back to uploads
       </Link>
-      <div className="table-toolbar">
+      <ReportForm
+        filters={form}
+        placeholder={
+          all ? "Invoice no, IRN, check no, reference or name"
+          : grouped ?
+            "Bill no, PO, docket, SKU or party"
+          : "Numbers, references or names"
+        }
+        dateName="Date"
+        busy={refreshing}
+        onGenerate={() => form.submit((_, same) => same && reload())}
+      >
         <div className="toolbar-field">
           <span>Document</span>
           <Select
             label="Document"
-            value={typeKey}
+            value={draft.type || ALL}
             options={[
               { value: ALL, label: "All documents" },
               ...available.map((t) => ({ value: t.key, label: t.label })),
             ]}
-            onChange={(next) => update({ type: next })}
+            onChange={(type) => setDraft({ ...draft, type })}
           />
         </div>
-        <SearchField
-          label="Search"
-          placeholder={
-            all ? "Invoice no, IRN, check no, reference or name"
-            : grouped ?
-              "Bill no, PO, docket, SKU or party"
-            : "Numbers, references or names"
-          }
-          value={filters.search}
-          onChange={(search) => update({ search })}
-        />
-        <div className="toolbar-field">
-          <span>Date from</span>
-          <DatePicker
-            label="Date from"
-            value={filters.from}
-            max={filters.to || undefined}
-            onChange={(from) => update({ from })}
-          />
-        </div>
-        <div className="toolbar-field">
-          <span>Date to</span>
-          <DatePicker
-            label="Date to"
-            value={filters.to}
-            min={filters.from || undefined}
-            onChange={(to) => update({ to })}
-          />
-        </div>
-        {filtered && (
-          <button
-            type="button"
-            className="btn btn-link"
-            onClick={() => update({ search: "", from: "", to: "" })}
-          >
-            Clear filters
-          </button>
-        )}
-      </div>
+      </ReportForm>
 
       {[error, types.error].filter(Boolean).map((message) => (
         <p key={message} className="page-banner page-banner-error" role="alert">
@@ -192,7 +168,8 @@ export default function Records() {
               key={doc.key}
               doc={doc}
               onOpen={(row, columns) => setInvoice({ row, columns })}
-              onShowAll={(key) => update({ type: key })}
+              // With the dates, so it shows what was counted.
+              onShowAll={(type) => update({ ...asked, type })}
             />
           ))}
         </div>
@@ -202,10 +179,15 @@ export default function Records() {
           className={refreshing ? "is-refreshing" : ""}
           aria-busy={refreshing}
         >
+          <TableTools
+            count={data.total}
+            noun={data.grouped ? "invoice" : "record"}
+          />
           <RowsTable
             columns={data.columns}
             items={data.items}
             grouped={data.grouped}
+            start={(data.page - 1) * data.pageSize}
             sort={sort}
             onSort={sortBy}
             showUpload

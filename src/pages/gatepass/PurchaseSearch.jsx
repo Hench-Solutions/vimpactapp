@@ -55,7 +55,7 @@ export default function PurchaseSearch({
           </p>
         )}
         <ul className="pur-list">
-          {data?.items.map((v) => {
+          {data?.items.map((v, i) => {
             const key = JSON.stringify([v.billNo, v.supplier]);
             const checked = picked?.key === key;
             return (
@@ -66,6 +66,7 @@ export default function PurchaseSearch({
                     checked={checked}
                     onChange={() => setPicked(checked ? null : { ...v, key })}
                   />
+                  <span className="mobile-card-index">#{i + 1}</span>
                   <span className="pur-who">
                     <b>{v.supplier}</b>
                     <span>

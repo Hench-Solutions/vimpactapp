@@ -3,6 +3,7 @@ import * as XLSX from "xlsx";
 
 import {
   excelSheet,
+  numbered,
   pdfText,
   period,
 } from "../src/pages/reports/reportFile.js";
@@ -65,4 +66,16 @@ test("a file says which dates it covers, also when one or both are empty", () =>
   expect(period({ from: "2026-04-01", to: "" })).toBe("from 01-04-2026");
   expect(period({ from: "", to: "2026-12-27" })).toBe("up to 27-12-2026");
   expect(period({ from: "", to: "" })).toBe("all dates");
+});
+
+test('"#" counts the rows in the order given', () => {
+  const { columns, rows } = numbered(
+    [{ heading: "Bill", value: (row) => row.bill }],
+    [{ bill: "B" }, { bill: "A" }],
+  );
+  expect(columns[0].heading).toBe("#");
+  expect(rows.map((row) => [columns[0].value(row), row.bill])).toEqual([
+    [1, "B"],
+    [2, "A"],
+  ]);
 });

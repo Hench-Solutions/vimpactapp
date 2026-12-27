@@ -13,6 +13,12 @@ export function period({ from, to }) {
   return to ? `up to ${dayText(to)}` : "all dates";
 }
 
+/** The table with "#" first, numbering its rows in the order given. */
+export const numbered = (columns, rows) => ({
+  columns: [{ heading: "#", value: (row) => row.serialNo }, ...columns],
+  rows: rows.map((row, i) => ({ ...row, serialNo: i + 1 })),
+});
+
 export function excelSheet(XLSX, { columns, rows }) {
   const sheet = XLSX.utils.aoa_to_sheet([
     columns.map((c) => c.heading),
@@ -30,7 +36,12 @@ export function excelSheet(XLSX, { columns, rows }) {
       }),
     ),
   ]);
-  sheet["!cols"] = columns.map((c) => ({ wch: c.kind ? 18 : 28 }));
+  sheet["!cols"] = columns.map((c) => ({
+    wch:
+      c.heading === "#" ? 6
+      : c.kind ? 18
+      : 28,
+  }));
   return sheet;
 }
 

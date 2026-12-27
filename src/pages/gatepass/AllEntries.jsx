@@ -4,16 +4,16 @@ import { useLocation, useNavigate } from "react-router-dom";
 
 import { CheckIcon } from "../../components/Icons";
 import { ListSkeleton } from "../../components/LoadingState";
-import DatePicker from "../../components/ui/DatePicker";
 import Pagination from "../../components/ui/Pagination";
-import SearchField from "../../components/ui/SearchField";
 import Select from "../../components/ui/Select";
 import { Headings } from "../../components/ui/SortHeading";
+import TableTools from "../../components/ui/TableTools";
 import { fetchGatePassPage } from "../../lib/api";
 import { formatDate } from "../../lib/format";
 import { skeletonRows } from "../../lib/paginate";
-import { useListParams } from "../../lib/useListParams";
 import { invalidate, primeCache, useResource } from "../../lib/useResource";
+import ReportForm from "../reports/ReportForm";
+import { useReportFilters } from "../reports/useReportFilters";
 import DeletePassModal from "./DeletePassModal";
 import { invoiceStatusOf } from "./invoiceStatus";
 
@@ -26,7 +26,7 @@ const INVOICE_OPTIONS = [
 ];
 
 const HEADINGS = [
-  "S. No.",
+  "#",
   "Gate Pass No.",
   "Entry Date",
   "Guard",
@@ -61,14 +61,15 @@ export default function AllEntries() {
   const navigate = useNavigate();
   const location = useLocation();
   const [deleting, setDeleting] = useState(null);
-  const { page, pageSize, get, update, sort, sortBy } = useListParams();
+  const form = useReportFilters(["search", "from", "to", "pending"], {
+    atOnce: true,
+  });
+  const { page, pageSize, get, update, sort, sortBy } = form;
+  const { asked, draft, setDraft } = form;
   const filters = {
     page,
     pageSize,
-    from: get("from"),
-    to: get("to"),
-    search: get("search"),
-    pending: get("pending"),
+    ...asked,
     sort: sort.name,
     dir: sort.down ? "down" : "",
   };
@@ -92,12 +93,7 @@ export default function AllEntries() {
     if (pastEnd) update({ page: lastPage });
   }, [pastEnd, lastPage, update]);
   const firstNumber = data ? (data.page - 1) * data.pageSize + 1 : 1;
-  const filtered = !!(
-    filters.from ||
-    filters.to ||
-    filters.search ||
-    filters.pending
-  );
+  const filtered = ["search", "from", "to", "pending"].some(get);
   const emptyText =
     filtered ? "No gate passes match these filters." : "No gate passes yet.";
 
@@ -131,60 +127,23 @@ export default function AllEntries() {
 
   return (
     <div className="table-page">
-      <div className="table-toolbar">
-        <SearchField
-          label="Search"
-          placeholder="Gate pass number or guard name"
-          value={filters.search}
-          onChange={(search) => update({ search })}
-        />
-        <div className="toolbar-field">
-          <span>From date</span>
-          <DatePicker
-            label="From date"
-            value={filters.from}
-            max={filters.to || undefined}
-            onChange={(from) => update({ from })}
-          />
-        </div>
-        <div className="toolbar-field">
-          <span>To date</span>
-          <DatePicker
-            label="To date"
-            value={filters.to}
-            min={filters.from || undefined}
-            onChange={(to) => update({ to })}
-          />
-        </div>
+      <ReportForm
+        filters={form}
+        placeholder="Gate pass number or guard name"
+        dateName="Entry date"
+        busy={refreshing}
+        onGenerate={() => form.submit((_, same) => same && reload())}
+      >
         <div className="toolbar-field">
           <span>Invoice</span>
           <Select
             label="Invoice"
-            value={filters.pending}
+            value={draft.pending}
             options={INVOICE_OPTIONS}
-            onChange={(pending) => update({ pending })}
+            onChange={(pending) => setDraft({ ...draft, pending })}
           />
         </div>
-        {filtered && (
-          <button
-            type="button"
-            className="btn btn-link"
-            onClick={() =>
-              update({ search: "", from: "", to: "", pending: "" })
-            }
-          >
-            Clear filters
-          </button>
-        )}
-        <button
-          type="button"
-          className="btn btn-secondary toolbar-end"
-          onClick={reload}
-          disabled={refreshing}
-        >
-          {refreshing && !loading ? "Refreshing…" : "Refresh"}
-        </button>
-      </div>
+      </ReportForm>
 
       {error && (
         <p className="page-banner page-banner-error" role="alert">
@@ -205,6 +164,7 @@ export default function AllEntries() {
           className={refreshing ? "is-refreshing" : ""}
           aria-busy={refreshing}
         >
+          <TableTools count={data.total} noun="gate pass" many="gate passes" />
           <div className="table-wrap table-desktop table-scroll">
             <table className="data-table table-auto">
               <thead>
@@ -247,12 +207,13 @@ export default function AllEntries() {
 
           <div className="mobile-card-list">
             {rows.length === 0 && <p className="table-empty">{emptyText}</p>}
-            {rows.map((row) => (
+            {rows.map((row, i) => (
               <article
                 className={`mobile-card gp-row-${row.invoiceStatus}`}
                 key={row.gatePassId}
               >
                 <div className="mobile-card-top">
+                  <span className="mobile-card-index">#{firstNumber + i}</span>
                   <span className="mono mobile-card-id">{row.gatePassNo}</span>
                   <InvoiceBadge row={row} />
                 </div>

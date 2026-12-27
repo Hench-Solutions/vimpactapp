@@ -15,10 +15,12 @@ const isVoucherSheet = (columns) =>
 const LEAD_KEYS = { Upload: "DumpId", "Excel row": "ExcelRow" };
 
 /**
- * Columns before the file's own: the upload a row came from (search across
- * uploads), and the sheet's row number (not for one-row-per-invoice views).
+ * Columns before the file's own: the row's number on screen, the upload it
+ * came from (search across uploads), and the sheet's row number (not for
+ * one-row-per-invoice views).
  */
 const leadHeadings = ({ grouped, showUpload, columns }) => [
+  "#",
   ...(showUpload ? ["Upload"] : []),
   ...(grouped || isVoucherSheet(columns) ? [] : ["Excel row"]),
 ];
@@ -100,6 +102,7 @@ export default function RowsTable({
   emptyText = "No rows match the search.",
   sort,
   onSort,
+  start = 0,
 }) {
   const view = { grouped, showUpload, columns };
   const vouchers = isVoucherSheet(columns);
@@ -134,6 +137,7 @@ export default function RowsTable({
               }
               className={row.ReplacedBy ? "upl-replaced" : undefined}
             >
+              <td>{start + n + 1}</td>
               {showUpload && (
                 <td>
                   <Link to={`/data-uploads/${row.DumpId}`}>#{row.DumpId}</Link>

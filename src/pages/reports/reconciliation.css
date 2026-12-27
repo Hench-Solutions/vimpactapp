@@ -167,6 +167,24 @@
   z-index: 2;
   background: var(--table-head-bg);
 }
+/* "#" has a set width, so the status knows where to stop. */
+.data-table.recon-totals tr > :first-child {
+  box-sizing: border-box;
+  min-width: 48px;
+  max-width: 48px;
+}
+.recon-totals tr > :nth-child(2) {
+  position: sticky;
+  left: 48px;
+  z-index: 1;
+  background: var(--card);
+}
+.data-table.recon-totals thead tr > :nth-child(2) {
+  position: sticky;
+  left: 48px;
+  z-index: 2;
+  background: var(--table-head-bg);
+}
 .recon-totals td.recon-key {
   font-weight: 700;
 }
@@ -252,11 +270,26 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* Seven fields and buttons: fields by threes, then the dates and buttons. */
+@media (min-width: 601px) and (max-width: 1399px) {
+  .table-toolbar.recon-filters {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+  .recon-filters .toolbar-field {
+    grid-column: span 4;
+  }
+  .recon-filters .toolbar-field:nth-child(n + 4) {
+    grid-column: span 3;
+  }
+  .recon-filters > .btn {
+    grid-column: span 2;
+  }
+}
 @media (min-width: 1400px) {
   .table-toolbar.recon-filters {
     grid-template-columns:
       142px 236px minmax(120px, 1fr) 142px 142px auto
-      auto;
+      auto auto;
   }
   .recon-filters .toolbar-field {
     grid-column: auto;
@@ -278,32 +311,6 @@
   }
 }
 
-/* Over the invoices: how many, a way to each part of the wide table, the file. */
-.recon-tools {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px 20px;
-  margin: 18px 0 10px;
-}
-.recon-tools > div {
-  display: grid;
-  gap: 2px;
-}
-.recon-tools > div > span {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 10px;
-}
-.recon-tools b {
-  font-size: 15px;
-}
-.recon-tools small {
-  color: var(--ink-soft);
-  font-size: 12.5px;
-}
 .status-badge.recon-filter {
   max-width: none;
   border: 0;
@@ -313,7 +320,6 @@
 .recon-jumps {
   display: flex;
   gap: 2px;
-  margin-left: auto;
   padding: 3px;
   overflow-x: auto;
   border: 1px solid var(--line);
@@ -337,12 +343,6 @@
 .recon-jumps button[aria-current] {
   background: var(--brand-green-soft);
   color: var(--brand-green-dark);
-}
-/* The files a report can be saved as. */
-.recon-tools > .report-files {
-  display: flex;
-  flex-shrink: 0;
-  gap: 8px;
 }
 /* An invoice's status under its number, where it never scrolls away. */
 .recon-dot {
@@ -409,7 +409,7 @@
 /* A wide group keeps its title in view, clear of the fixed columns. */
 .recon-table .recon-band span {
   position: sticky;
-  left: 408px;
+  left: 440px;
 }
 .recon-table .recon-band-0 span {
   left: 12px;
@@ -502,13 +502,20 @@
   z-index: 5;
   background: var(--table-head-bg);
 }
+@media (min-width: 901px) {
+  .recon-table .recon-band th.recon-band-fixed {
+    left: 0;
+    z-index: 6;
+  }
+}
 .recon-table .recon-band .recon-stick {
   background: inherit;
 }
 .recon-table thead tr:nth-child(2) th:not(.recon-stick) {
   min-width: 96px;
 }
-.recon-table thead .recon-stick {
+/* Fixed column headings stay on one line, the sort arrows beside them. */
+.recon-table thead tr:nth-child(2) th.recon-stick {
   white-space: nowrap;
 }
 .recon-stick-0 {
@@ -519,11 +526,11 @@
 }
 .recon-stick-1 {
   left: 68px;
-  min-width: 116px;
-  width: 116px;
+  min-width: 148px;
+  width: 148px;
 }
 .recon-stick-2 {
-  left: 184px;
+  left: 216px;
   min-width: 212px;
   box-shadow: 1px 0 0 var(--line);
 }
@@ -591,7 +598,8 @@
     white-space: normal;
     line-height: 1.2;
   }
-  .recon-tools > * {
+  .table-tools > *,
+  .table-actions > .recon-jumps {
     width: 100%;
   }
   .recon-jumps button {
@@ -661,7 +669,7 @@
 .recon-working-table td {
   vertical-align: top;
 }
-.recon-working-table td:first-child {
+.recon-working-table td:nth-child(2) {
   white-space: nowrap;
 }
 .recon-working-table td:last-child {

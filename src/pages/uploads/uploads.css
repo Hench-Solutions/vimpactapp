@@ -204,26 +204,23 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 .rv-shows button {
   min-height: 36px;
-  padding: 6px 14px;
+  padding: 6px 9px;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--card);
   color: var(--ink);
   font: inherit;
-  font-size: 13.5px;
+  font-size: 13px;
   cursor: pointer;
 }
 .rv-shows button[aria-pressed="true"] {
   border-color: var(--brand-green-dark);
   background: var(--good-soft);
   font-weight: 700;
-}
-.recon-tools.rv-tools {
-  margin-top: 10px;
 }
 /* A row a later upload replaced: kept for the record, read as history. */
 .upl-replaced td {
@@ -268,10 +265,6 @@
 .upl-items-modal .upl-facts {
   margin-bottom: 16px;
 }
-.upl-records-link {
-  margin-left: auto;
-}
-
 /* With no uploads, the message spans the card grid instead of its first column. */
 .upl-list .mobile-card-list > .table-empty {
   grid-column: 1 / -1;
@@ -305,6 +298,9 @@
   align-items: baseline;
   gap: 4px 12px;
 }
+.upl-doc-head .btn-link {
+  margin-left: auto;
+}
 .upl-doc-head h2 {
   margin: 0;
   font-size: 16px;
@@ -329,13 +325,24 @@
 .rv-table tbody tr:hover {
   background: var(--paper);
 }
-.rv-table td:first-child {
+.rv-table td:nth-child(-n + 2) {
   position: sticky;
   left: 0;
   background: inherit;
-  box-shadow: 1px 0 0 var(--line);
 }
-.rv-table th:first-child {
+.rv-table th:nth-child(-n + 2) {
   left: 0;
   z-index: 2;
+}
+/* "#" has a set width, so the invoice number knows where to stop. */
+.rv-table :is(td, th):first-child {
+  box-sizing: border-box;
+  min-width: 60px;
+  max-width: 60px;
+}
+.rv-table :is(td, th):nth-child(2) {
+  left: 60px;
+}
+.rv-table td:nth-child(2) {
+  box-shadow: 1px 0 0 var(--line);
 }

@@ -12,12 +12,13 @@ export default function SortHeading({
     <th className={className} aria-sort={active ? order : undefined}>
       <button type="button" className="sort-head" onClick={() => onSort(name)}>
         {children}
-        <span aria-hidden="true">
-          {active ?
-            sort.down ?
-              "▼"
-            : "▲"
-          : "↕"}
+        <span
+          className="sort-icon"
+          data-dir={active ? order : undefined}
+          aria-hidden="true"
+        >
+          <i>▲</i>
+          <i>▼</i>
         </span>
       </button>
     </th>

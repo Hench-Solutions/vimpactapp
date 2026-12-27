@@ -1,13 +1,14 @@
 import { ListSkeleton } from "../../components/LoadingState";
 import Pagination from "../../components/ui/Pagination";
 import SortHeading from "../../components/ui/SortHeading";
+import TableTools from "../../components/ui/TableTools";
 import { fetchReceipts } from "../../lib/api";
 import { paginate, skeletonRows } from "../../lib/paginate";
 import { useResource } from "../../lib/useResource";
 import { amount, fileDate } from "../uploads/uploadFormat";
 import DownloadButtons from "./DownloadButtons";
 import { findReceipts, SHOWS } from "./receiptGaps";
-import { downloadExcel, downloadPdf, period } from "./reportFile";
+import { downloadExcel, downloadPdf, numbered, period } from "./reportFile";
 import ReportForm from "./ReportForm";
 import { sortRows } from "./reportRows";
 import { useReportFilters } from "./useReportFilters";
@@ -46,7 +47,7 @@ const COLUMNS = [
   {
     heading: "Paid Amount in Bank as per Reconciliation",
     kind: "money",
-    value: (r) => (r.gap === "unmatched" ? "Not found" : r.paid),
+    value: (r) => (notFound(r) ? "Not found" : r.paid),
     sortBy: (r) => r.paid,
     show: (r) => <Paid row={r} />,
   },
@@ -58,7 +59,7 @@ const COLUMNS = [
     show: (r) => <b>{amount(r.diff)}</b>,
   },
 ];
-const HEADINGS = COLUMNS.map((c) => c.heading);
+const HEADINGS = ["#", ...COLUMNS.map((c) => c.heading)];
 
 function show(column, row) {
   if (column.show) return column.show(row);
@@ -68,9 +69,19 @@ function show(column, row) {
   return column.kind === "money" ? amount(value) : value;
 }
 
+/** No payment near enough to a receipt to set beside it. */
+const notFound = (row) => row.gap === "unmatched" && row.paid == null;
+
 /** What the payment report has for the receipts, or why nothing is shown. */
 function Paid({ row }) {
   if (row.gap !== "unmatched") return amount(row.paid);
+  if (!notFound(row))
+    return (
+      <>
+        {amount(row.paid)}
+        <span className="upl-sub">Amount not matching</span>
+      </>
+    );
   return (
     <>
       <span className="status-badge bad">Not found</span>
@@ -101,10 +112,11 @@ export default function MissingReceipts() {
   const found = findReceipts(data?.items ?? [], asked);
   const fitting = found.filter(chosen.fits);
   const sorter = COLUMNS.find((c) => c.heading === sort.name);
-  const rows =
+  const sorted =
     sorter ?
       sortRows(fitting, sorter.sortBy ?? sorter.value, sort.down)
     : fitting;
+  const { columns, rows } = numbered(COLUMNS, sorted);
   const shown = paginate(rows, page, pageSize);
   const emptyText =
     data?.items.length ?
@@ -115,7 +127,7 @@ export default function MissingReceipts() {
   const table = {
     title: "Receipt Check",
     note: `Invoice dates: ${period(asked)} · ${chosen.label}: ${rows.length} · Receipts up to ${fileDate(data?.receiptsUpTo)}`,
-    columns: COLUMNS,
+    columns,
     rows,
     isMarked: isMissing,
   };
@@ -128,6 +140,7 @@ export default function MissingReceipts() {
         dateName="Invoice date"
         busy={loading || refreshing}
         onGenerate={() => filters.submit(reload)}
+        onReset={() => filters.reset({ show: "" })}
       />
 
       {error && (
@@ -154,35 +167,40 @@ export default function MissingReceipts() {
           className={refreshing ? "is-refreshing" : ""}
           aria-busy={refreshing}
         >
-          <div className="rv-shows" role="group" aria-label="What to show">
-            {SHOWS.map((s) => (
-              <button
-                key={s.key}
-                type="button"
-                aria-pressed={s === chosen}
-                onClick={() => update({ show: s.key })}
-              >
-                {s.label}{" "}
-                <b>{found.filter(s.fits).length.toLocaleString("en-IN")}</b>
-              </button>
-            ))}
-          </div>
-          <div className="recon-tools rv-tools">
-            <small title="Payments after this day may only be waiting for a newer receipt file.">
-              {data.receiptsUpTo &&
-                `Receipts up to ${fileDate(data.receiptsUpTo)}`}
-            </small>
+          <TableTools
+            count={rows.length}
+            noun="invoice"
+            noteTitle="Payments after this day may only be waiting for a newer receipt file."
+            note={
+              data.receiptsUpTo &&
+              `Receipts up to ${fileDate(data.receiptsUpTo)}`
+            }
+          >
+            <div className="rv-shows" role="group" aria-label="What to show">
+              {SHOWS.map((s) => (
+                <button
+                  key={s.key}
+                  type="button"
+                  aria-pressed={s === chosen}
+                  onClick={() => update({ show: s.key })}
+                >
+                  {s.label}{" "}
+                  <b>{found.filter(s.fits).length.toLocaleString("en-IN")}</b>
+                </button>
+              ))}
+            </div>
             <DownloadButtons
               disabled={!rows.length || refreshing}
               onExcel={() => downloadExcel(name, table)}
               onPdf={() => downloadPdf(name, [table])}
             />
-          </div>
+          </TableTools>
 
           <div className="table-wrap table-desktop table-scroll">
             <table className="data-table table-auto upl-rows rv-table">
               <thead>
                 <tr>
+                  <th className="rv-head">#</th>
                   {COLUMNS.map(({ heading, kind }) => (
                     <SortHeading
                       key={heading}
@@ -209,6 +227,7 @@ export default function MissingReceipts() {
                     key={r.invoiceNo}
                     className={isMissing(r) ? "rv-missing" : ""}
                   >
+                    <td>{r.serialNo}</td>
                     {COLUMNS.map((column) => (
                       <td
                         key={column.heading}
@@ -235,6 +254,7 @@ export default function MissingReceipts() {
                 key={r.invoiceNo}
               >
                 <div className="mobile-card-top">
+                  <span className="mobile-card-index">#{r.serialNo}</span>
                   <b>{r.invoiceNo}</b>
                 </div>
                 <dl className="mobile-card-meta">
