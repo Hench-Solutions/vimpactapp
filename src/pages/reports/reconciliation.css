@@ -338,11 +338,39 @@
   background: var(--brand-green-soft);
   color: var(--brand-green-dark);
 }
-.recon-starts {
+/* The files a report can be saved as. */
+.recon-tools > .report-files {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px;
+  flex-shrink: 0;
+  gap: 8px;
+}
+/* A heading that sorts looks like the heading it is. */
+.sort-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: inherit;
+  text-transform: inherit;
+  white-space: inherit;
+  cursor: pointer;
+}
+.sort-head > span {
+  font-size: 10px;
+  opacity: 0.45;
+}
+.sort-head:hover > span,
+[aria-sort] .sort-head > span {
+  opacity: 1;
+}
+.sort-head:focus-visible {
+  outline: 2px solid var(--focus-color);
+  outline-offset: 2px;
 }
 /* An invoice's status under its number, where it never scrolls away. */
 .recon-dot {

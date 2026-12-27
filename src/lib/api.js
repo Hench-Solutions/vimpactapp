@@ -245,7 +245,7 @@ export async function fetchReconciliation(filters) {
   return postJson("/Report/reconciliation", filters);
 }
 
-/** Every purchase voucher, one page: { items, total, page, pageSize }. */
+/** Every purchase voucher that fits { search, from, to }: { items }. */
 export async function fetchPurchases(filters) {
   const query = new URLSearchParams(
     Object.entries(filters).filter(([, value]) => value !== ""),
@@ -259,7 +259,7 @@ export async function fetchPurchaseItems(bill, supplier) {
   return unwrap(await send(`/Report/purchases/items?${query}`));
 }
 
-/** Receipts by invoice with their payments, and the gaps: { items, receiptsUpTo }. */
+/** Paid invoices with their receipts and payments: { items, receiptsUpTo }. */
 export async function fetchReceipts() {
   return unwrap(await send("/Report/receipts"));
 }

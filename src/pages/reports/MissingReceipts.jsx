@@ -1,106 +1,134 @@
 import { ListSkeleton } from "../../components/LoadingState";
-import DatePicker from "../../components/ui/DatePicker";
 import Pagination from "../../components/ui/Pagination";
-import SearchField from "../../components/ui/SearchField";
 import { fetchReceipts } from "../../lib/api";
 import { paginate, skeletonRows } from "../../lib/paginate";
-import { useListParams } from "../../lib/useListParams";
 import { useResource } from "../../lib/useResource";
 import { amount, fileDate } from "../uploads/uploadFormat";
+import DownloadButtons from "./DownloadButtons";
 import { findReceipts, SHOWS } from "./receiptGaps";
+import { downloadExcel, downloadPdf, period } from "./reportFile";
+import ReportForm from "./ReportForm";
+import { sortRows } from "./reportRows";
+import SortHeading from "./SortHeading";
+import { useReportFilters } from "./useReportFilters";
 
 import "../uploads/uploads.css";
 
-/** The client's columns, in the client's order. */
-const COLUMNS = [
-  ["Sales Invoice No.", (r) => r.invoiceNo ?? "—"],
-  ["Invoice Date", (r) => fileDate(r.invoiceDate)],
-  ["Receipt Voucher No.", (r) => r.receiptNo],
-  ["Receipt Date", (r) => r.receiptDate && fileDate(r.receiptDate)],
-  ["Account / Party Name", (r) => r.account, "text"],
-  ["Receipt Amount", (r) => r.amount && amount(r.amount), "num"],
-  ["Long Narration", (r) => r.narration, "text"],
-  [
-    "Paid Amount in Bank as per Reconciliation",
-    (r) => <Paid line={r} />,
-    "num",
-  ],
-  ["UTR No.", (r) => r.utr ?? "—", "text"],
-  ["Difference", (r) => <b>{amount(r.diff)}</b>, "num"],
-];
-const HEADINGS = COLUMNS.map(([heading]) => heading);
+/** An invoice can have several receipts: each is on its own line. */
+const Lines = ({ values }) =>
+  values.map((value) => <div key={value}>{value}</div>);
 
-/** What the payment report has for the line, or why nothing is shown. */
-function Paid({ line }) {
-  if (line.gap !== "unmatched") return amount(line.paid);
+/**
+ * The client's columns, in the client's order. value is for sorting and the
+ * files; show is the cell and sortBy what it sorts by, where they differ.
+ */
+const COLUMNS = [
+  { heading: "Sales Invoice No.", value: (r) => r.invoiceNo },
+  { heading: "Invoice Date", kind: "date", value: (r) => r.invoiceDate },
+  {
+    heading: "Receipt Voucher No.",
+    value: (r) => r.receipts.map(({ no }) => no).join(", "),
+    show: (r) => <Lines values={r.receipts.map(({ no }) => no)} />,
+  },
+  {
+    heading: "Receipt Date",
+    kind: "date",
+    value: (r) =>
+      r.receipts.length > 1 ?
+        r.receipts.map(({ date }) => date)
+      : r.receipts[0]?.date,
+    show: (r) =>
+      r.receipts.map(({ no, date }) => <div key={no}>{fileDate(date)}</div>),
+  },
+  { heading: "Account / Party Name", value: (r) => r.account, long: true },
+  { heading: "Receipt Amount", kind: "money", value: (r) => r.amount },
+  { heading: "Long Narration", value: (r) => r.narration, long: true },
+  {
+    heading: "Paid Amount in Bank as per Reconciliation",
+    kind: "money",
+    value: (r) => (r.gap === "unmatched" ? "Not found" : r.paid),
+    sortBy: (r) => r.paid,
+    show: (r) => <Paid row={r} />,
+  },
+  { heading: "UTR No.", value: (r) => r.utr, long: true },
+  {
+    heading: "Difference",
+    kind: "money",
+    value: (r) => r.diff,
+    show: (r) => <b>{amount(r.diff)}</b>,
+  },
+];
+const HEADINGS = COLUMNS.map((c) => c.heading);
+
+function show(column, row) {
+  if (column.show) return column.show(row);
+  const value = column.value(row);
+  if (value == null) return "";
+  if (column.kind === "date") return fileDate(value);
+  return column.kind === "money" ? amount(value) : value;
+}
+
+/** What the payment report has for the receipts, or why nothing is shown. */
+function Paid({ row }) {
+  if (row.gap !== "unmatched") return amount(row.paid);
   return (
     <>
       <span className="status-badge bad">Not found</span>
-      {line.settled != null && (
-        <span
-          className="upl-sub"
-          title="Everything paid for this invoice in the reconciliation"
-        >
-          Invoice paid {amount(line.settled)}
-        </span>
-      )}
+      <span
+        className="upl-sub"
+        title="Everything paid for this invoice in the reconciliation"
+      >
+        Invoice paid {amount(row.settled)}
+      </span>
     </>
   );
 }
 
-/** Each invoice's receipts beside what was paid, and paid invoices no receipt has. */
-export default function MissingReceipts() {
-  const { page, pageSize, get, update } = useListParams();
-  const { data, error, loading } = useResource("receipt-report", fetchReceipts);
-  const filters = { search: get("search"), from: get("from"), to: get("to") };
-  const show = SHOWS.find((s) => s.key === get("show")) ?? SHOWS[0];
+const isMissing = (row) => row.gap === "missing";
 
-  const found = findReceipts(data?.items ?? [], filters);
-  const rows = found.filter(show.fits);
+/** Paid invoices with their receipts beside what was paid, and those in no receipt. */
+export default function MissingReceipts() {
+  const filters = useReportFilters(["search", "from", "to"], {
+    atOnce: true,
+  });
+  const { page, pageSize, get, update, asked, sort, sortBy } = filters;
+  const { data, error, loading, refreshing, reload } = useResource(
+    "receipt-report",
+    fetchReceipts,
+  );
+  const chosen = SHOWS.find((s) => s.key === get("show")) ?? SHOWS[0];
+
+  const found = findReceipts(data?.items ?? [], asked);
+  const fitting = found.filter(chosen.fits);
+  const sorter = COLUMNS.find((c) => c.heading === sort.name);
+  const rows =
+    sorter ?
+      sortRows(fitting, sorter.sortBy ?? sorter.value, sort.down)
+    : fitting;
   const shown = paginate(rows, page, pageSize);
-  const filtered = Object.values(filters).some(Boolean);
   const emptyText =
     data?.items.length ?
       "Nothing matches these filters."
     : "No receipt vouchers yet. They appear here once a Receipt Voucher file is uploaded.";
 
+  const name = `Receipt Check ${period(asked)}`;
+  const table = {
+    title: "Receipt Check",
+    note: `Invoice dates: ${period(asked)} · ${chosen.label}: ${rows.length} · Receipts up to ${fileDate(data?.receiptsUpTo)}`,
+    columns: COLUMNS,
+    rows,
+    isMarked: isMissing,
+  };
+
   return (
     <div className="table-page">
-      <div className="table-toolbar">
-        <SearchField
-          label="Search"
-          placeholder="Invoice no. or receipt no."
-          value={filters.search}
-          onChange={(search) => update({ search })}
-        />
-        <div className="toolbar-field">
-          <span>Invoice date from</span>
-          <DatePicker
-            label="Invoice date from"
-            value={filters.from}
-            max={filters.to || undefined}
-            onChange={(from) => update({ from })}
-          />
-        </div>
-        <div className="toolbar-field">
-          <span>Invoice date to</span>
-          <DatePicker
-            label="Invoice date to"
-            value={filters.to}
-            min={filters.from || undefined}
-            onChange={(to) => update({ to })}
-          />
-        </div>
-        {filtered && (
-          <button
-            type="button"
-            className="btn btn-link"
-            onClick={() => update({ search: "", from: "", to: "" })}
-          >
-            Clear filters
-          </button>
-        )}
-      </div>
+      <ReportForm
+        filters={filters}
+        placeholder="Invoice no. or receipt no."
+        dateName="Invoice date"
+        busy={loading || refreshing}
+        onGenerate={() => filters.submit(reload)}
+      />
 
       {error && (
         <p className="page-banner page-banner-error" role="alert">
@@ -122,34 +150,49 @@ export default function MissingReceipts() {
       )}
 
       {data && (
-        <>
+        <div
+          className={refreshing ? "is-refreshing" : ""}
+          aria-busy={refreshing}
+        >
           <div className="rv-shows" role="group" aria-label="What to show">
             {SHOWS.map((s) => (
               <button
                 key={s.key}
                 type="button"
-                aria-pressed={s === show}
+                aria-pressed={s === chosen}
                 onClick={() => update({ show: s.key })}
               >
                 {s.label}{" "}
                 <b>{found.filter(s.fits).length.toLocaleString("en-IN")}</b>
               </button>
             ))}
-            {data.receiptsUpTo && (
-              <small title="Payments after this day may only be waiting for a newer receipt file.">
-                Receipts up to {fileDate(data.receiptsUpTo)}
-              </small>
-            )}
+          </div>
+          <div className="recon-tools rv-tools">
+            <small title="Payments after this day may only be waiting for a newer receipt file.">
+              {data.receiptsUpTo &&
+                `Receipts up to ${fileDate(data.receiptsUpTo)}`}
+            </small>
+            <DownloadButtons
+              disabled={!rows.length || refreshing}
+              onExcel={() => downloadExcel(name, table)}
+              onPdf={() => downloadPdf(name, [table])}
+            />
           </div>
 
           <div className="table-wrap table-desktop table-scroll">
             <table className="data-table table-auto upl-rows rv-table">
               <thead>
                 <tr>
-                  {COLUMNS.map(([heading, , kind]) => (
-                    <th key={heading} className={`rv-head ${kind ?? ""}`}>
+                  {COLUMNS.map(({ heading, kind }) => (
+                    <SortHeading
+                      key={heading}
+                      name={heading}
+                      sort={sort}
+                      onSort={sortBy}
+                      className={`rv-head ${kind === "money" ? "num" : ""}`}
+                    >
                       {heading}
-                    </th>
+                    </SortHeading>
                   ))}
                 </tr>
               </thead>
@@ -163,14 +206,19 @@ export default function MissingReceipts() {
                 )}
                 {shown.rows.map((r) => (
                   <tr
-                    key={r.id}
-                    className={r.gap === "missing" ? "rv-missing" : ""}
+                    key={r.invoiceNo}
+                    className={isMissing(r) ? "rv-missing" : ""}
                   >
-                    {COLUMNS.map(([heading, cell, kind]) => (
-                      <td key={heading} className={kind === "num" ? kind : ""}>
-                        {kind === "text" ?
-                          <div className="upl-long rv-text">{cell(r)}</div>
-                        : cell(r)}
+                    {COLUMNS.map((column) => (
+                      <td
+                        key={column.heading}
+                        className={column.kind === "money" ? "num" : ""}
+                      >
+                        {column.long ?
+                          <div className="upl-long rv-text">
+                            {show(column, r)}
+                          </div>
+                        : show(column, r)}
                       </td>
                     ))}
                   </tr>
@@ -183,17 +231,19 @@ export default function MissingReceipts() {
             {rows.length === 0 && <p className="table-empty">{emptyText}</p>}
             {shown.rows.map((r) => (
               <article
-                className={`mobile-card ${r.gap === "missing" ? "rv-missing" : ""}`}
-                key={r.id}
+                className={`mobile-card ${isMissing(r) ? "rv-missing" : ""}`}
+                key={r.invoiceNo}
               >
                 <div className="mobile-card-top">
-                  <b>{r.invoiceNo ?? "No invoice no."}</b>
+                  <b>{r.invoiceNo}</b>
                 </div>
                 <dl className="mobile-card-meta">
-                  {COLUMNS.slice(1).map(([heading, cell]) => (
-                    <div key={heading}>
-                      <dt>{heading}</dt>
-                      <dd>{cell(r) || "—"}</dd>
+                  {COLUMNS.slice(1).map((column) => (
+                    <div key={column.heading}>
+                      <dt>{column.heading}</dt>
+                      <dd>
+                        {column.value(r)?.toString() ? show(column, r) : "—"}
+                      </dd>
                     </div>
                   ))}
                 </dl>
@@ -208,7 +258,7 @@ export default function MissingReceipts() {
             onPage={(next) => update({ page: next })}
             onPageSize={(size) => update({ size })}
           />
-        </>
+        </div>
       )}
     </div>
   );

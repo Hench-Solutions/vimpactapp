@@ -18,21 +18,16 @@ export const SHOWS = [
   },
 ];
 
-/**
- * Lines of these dates whose receipt or invoice number has the text. The date is
- * the invoice's, or the receipt's where no invoice date is known.
- */
+/** Invoices of these dates whose own or whose receipts' number has the text. */
 export function findReceipts(items, { search, from, to }) {
   const text = search.trim().toLowerCase();
-  return items.filter((r) => {
-    const date = r.invoiceDate ?? r.receiptDate;
-    return (
-      (!from || date >= from) &&
-      (!to || date <= to) &&
+  return items.filter(
+    (r) =>
+      (!from || r.invoiceDate >= from) &&
+      (!to || r.invoiceDate <= to) &&
       (!text ||
-        [r.receiptNo, r.invoiceNo].some((no) =>
-          no?.toLowerCase().includes(text),
-        ))
-    );
-  });
+        [r.invoiceNo, ...r.receipts.map(({ no }) => no)].some((no) =>
+          no.toLowerCase().includes(text),
+        )),
+  );
 }

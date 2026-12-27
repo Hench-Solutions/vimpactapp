@@ -218,9 +218,8 @@
   background: var(--good-soft);
   font-weight: 700;
 }
-.rv-shows small {
-  margin-left: auto;
-  color: var(--ink-soft);
+.recon-tools.rv-tools {
+  margin-top: 10px;
 }
 /* A row a later upload replaced: kept for the record, read as history. */
 .upl-replaced td {

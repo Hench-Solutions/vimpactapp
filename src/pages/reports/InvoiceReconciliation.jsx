@@ -1,24 +1,28 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 
 import { Link } from "react-router-dom";
 
 import { ChartIcon } from "../../components/Icons";
-import DatePicker from "../../components/ui/DatePicker";
 import EmptyState from "../../components/ui/EmptyState";
 import Pagination from "../../components/ui/Pagination";
 import Select from "../../components/ui/Select";
 import { fetchReconciliation, fetchReconciliationParties } from "../../lib/api";
-import { formatDate, toIsoDay } from "../../lib/format";
+import { formatDate } from "../../lib/format";
 import { paginate } from "../../lib/paginate";
-import { useListParams } from "../../lib/useListParams";
 import { invalidate, useResource } from "../../lib/useResource";
 import { cellText } from "../uploads/uploadFormat";
 import DaySettings from "./DaySettings";
+import DownloadButtons from "./DownloadButtons";
 import { downloadReconciliation } from "./reconciliationExcel";
+import { reconciliationPdf } from "./reconciliationPdf";
 import { STATUSES, statusTone } from "./reconciliationStatus";
 import ReconciliationSummary from "./ReconciliationSummary";
 import ReconciliationWorking from "./ReconciliationWorking";
+import ReportForm from "./ReportForm";
 import ReportLoader from "./ReportLoader";
+import { sortRows } from "./reportRows";
+import SortHeading from "./SortHeading";
+import { useReportFilters } from "./useReportFilters";
 
 import "../uploads/uploads.css";
 import "./reconciliation.css";
@@ -54,12 +58,6 @@ const MARKS = {
   Paid: "recon-mark recon-mark-paid",
   Outstanding: "recon-mark recon-mark-due",
   ToReceive: "recon-mark recon-mark-due",
-};
-
-/** 1 April of the financial year a day falls in, as "YYYY-MM-DD". */
-const yearStart = (day) => {
-  const [year, month] = day.split("-").map(Number);
-  return `${month < 4 ? year - 1 : year}-04-01`;
 };
 
 /** Classes for a column's cells: stays in view, or begins a group. */
@@ -121,38 +119,16 @@ const Status = ({ name }) => (
 
 /** Invoice by invoice: received by the party, paid, and seen in the bank. */
 export default function InvoiceReconciliation() {
-  const [problem, setProblem] = useState("");
-  const { page, pageSize, get, update } = useListParams();
-  // What is being typed or chosen; the report follows only when Generate is pressed.
-  const [draft, setDraft] = useState({
-    from: get("from"),
-    to: get("to"),
-    search: get("search"),
-    status: get("status"),
-    party: get("party"),
-  });
+  const filters = useReportFilters(["from", "to", "search", "status", "party"]);
+  const { page, pageSize, update, asked, generated, draft, setDraft } = filters;
+  const { sort, sortBy } = filters;
   const { data: parties } = useResource(
     "recon-parties",
     fetchReconciliationParties,
   );
-  const [needed, setNeeded] = useState("");
   const [working, setWorking] = useState(null);
   const [setting, setSetting] = useState(false);
-  const asked = {
-    from: get("from"),
-    to: get("to"),
-    search: get("search"),
-    status: get("status"),
-    party: get("party"),
-  };
-  // Back and Forward change the address: the boxes follow it.
-  const [followed, setFollowed] = useState(JSON.stringify(asked));
-  if (followed !== JSON.stringify(asked)) {
-    setFollowed(JSON.stringify(asked));
-    setDraft(asked);
-  }
   const key = `reconciliation:${JSON.stringify(asked)}`;
-  const generated = Object.values(asked).some(Boolean);
   // True from pressing Generate until its report arrives. A status chosen in
   // the summary, or a quiet refresh, keeps what is on screen instead.
   const [running, setRunning] = useState(false);
@@ -172,34 +148,13 @@ export default function InvoiceReconciliation() {
   );
   const busy = generated && (running || loading);
 
-  // No invoice is dated ahead, so neither date may be.
-  const today = toIsoDay(new Date());
-
-  function generate() {
-    if (!Object.values(draft).some((value) => value.trim())) {
-      setNeeded(
-        "Choose a date range, a party, a status or enter some text first.",
-      );
-      return;
-    }
-    setNeeded("");
-    const same = Object.keys(draft).every(
-      (name) => draft[name] === asked[name],
-    );
-    setRunning(true);
-    if (same) reload();
-    else {
+  const generate = () =>
+    filters.submit((wanted, same) => {
+      setRunning(true);
+      if (same) reload();
       // Even a report made moments ago is made again.
-      invalidate(`reconciliation:${JSON.stringify(draft)}`);
-      update(draft);
-    }
-  }
-
-  /** A ready question for the opening page. */
-  const askThisYear = () => {
-    setRunning(true);
-    update({ party: "", from: yearStart(today) });
-  };
+      else invalidate(`reconciliation:${JSON.stringify(wanted)}`);
+    });
 
   // A status in the summary narrows the report; pressed again it shows all,
   // unless the status is the only thing that was asked for.
@@ -208,7 +163,10 @@ export default function InvoiceReconciliation() {
     update({ status: asked.status === status && others ? "" : status });
   }
 
-  const rows = data?.rows ?? [];
+  const rows = useMemo(() => {
+    const all = data?.rows ?? [];
+    return sort.name ? sortRows(all, (r) => r[sort.name], sort.down) : all;
+  }, [data, sort.name, sort.down]);
   const shown = paginate(rows, page, pageSize);
   const starts = new Set((data?.groups ?? []).map(([, first]) => first));
 
@@ -244,21 +202,35 @@ export default function InvoiceReconciliation() {
     );
   };
 
-  const download = () => {
-    setProblem("");
-    downloadReconciliation(data, rows, asked.party).catch(() =>
-      setProblem("The Excel file could not be made. Reload and try again."),
-    );
-  };
+  const note = [
+    asked.from && `From ${formatDate(asked.from)}`,
+    asked.to && `up to ${formatDate(asked.to)}`,
+    asked.status,
+    asked.search && `Search: ${asked.search}`,
+    data?.bankUpTo && `Bank statement up to ${formatDate(data.bankUpTo)}`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <div className="table-page">
-      <form
-        className="table-toolbar recon-filters"
-        onSubmit={(e) => {
-          e.preventDefault();
-          generate();
-        }}
+      <ReportForm
+        filters={filters}
+        className="recon-filters"
+        placeholder="Bill, PO, UTR…"
+        dateName="Invoice date"
+        question="Which invoices do you want to reconcile?"
+        busy={busy}
+        onGenerate={generate}
+        actions={
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => setSetting(true)}
+          >
+            Settings
+          </button>
+        }
       >
         <div className="toolbar-field">
           <span>Party</span>
@@ -284,70 +256,12 @@ export default function InvoiceReconciliation() {
             onChange={(status) => setDraft({ ...draft, status })}
           />
         </div>
-        <label className="toolbar-field toolbar-grow">
-          <span>Search</span>
-          <input
-            className="control"
-            type="search"
-            value={draft.search}
-            placeholder="Bill, PO, UTR…"
-            onChange={(e) => setDraft({ ...draft, search: e.target.value })}
-          />
-        </label>
-        <div className="toolbar-field">
-          <span>Invoice date from</span>
-          <DatePicker
-            label="Invoice date from"
-            value={draft.from}
-            max={draft.to || today}
-            onChange={(from) => setDraft({ ...draft, from })}
-          />
-        </div>
-        <div className="toolbar-field">
-          <span>Invoice date to</span>
-          <DatePicker
-            label="Invoice date to"
-            value={draft.to}
-            min={draft.from || undefined}
-            max={today}
-            onChange={(to) => setDraft({ ...draft, to })}
-          />
-        </div>
-        <button type="submit" className="btn btn-primary" disabled={busy}>
-          {busy ? "Generating…" : "Generate"}
-        </button>
-        <button
-          type="button"
-          className="btn btn-secondary"
-          onClick={() => setSetting(true)}
-        >
-          Settings
-        </button>
-      </form>
+      </ReportForm>
 
-      {[needed, error, problem].filter(Boolean).map((message) => (
-        <p key={message} className="page-banner page-banner-error" role="alert">
-          {message}
+      {error && (
+        <p className="page-banner page-banner-error" role="alert">
+          {error}
         </p>
-      ))}
-      {!generated && (
-        <div className="recon-card">
-          <EmptyState
-            icon={<ChartIcon size={26} />}
-            title="Which invoices do you want to reconcile?"
-            hint="Choose a party, status or dates above and press Generate, or start with this financial year."
-          >
-            <div className="recon-starts">
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={askThisYear}
-              >
-                This financial year
-              </button>
-            </div>
-          </EmptyState>
-        </div>
       )}
       {busy && <ReportLoader party={asked.party} />}
       {generated && data && !busy && data.counts.length === 0 && (
@@ -409,14 +323,11 @@ export default function InvoiceReconciliation() {
                 </button>
               ))}
             </nav>
-            <button
-              type="button"
-              className="btn btn-primary"
+            <DownloadButtons
               disabled={!rows.length || refreshing}
-              onClick={download}
-            >
-              Download Excel
-            </button>
+              onExcel={() => downloadReconciliation(data, rows, asked.party)}
+              onPdf={() => reconciliationPdf(data, rows, asked.party, note)}
+            />
           </div>
           <div
             ref={wrapRef}
@@ -441,9 +352,15 @@ export default function InvoiceReconciliation() {
                 </tr>
                 <tr>
                   {data.columns.map((c, i) => (
-                    <th key={c.name} className={columnClass(c, i, starts)}>
+                    <SortHeading
+                      key={c.name}
+                      name={c.name}
+                      sort={sort}
+                      onSort={sortBy}
+                      className={columnClass(c, i, starts)}
+                    >
                       {c.heading}
-                    </th>
+                    </SortHeading>
                   ))}
                 </tr>
               </thead>
