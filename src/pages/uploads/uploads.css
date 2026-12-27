@@ -191,10 +191,14 @@
 .upl-long.rv-text {
   max-width: 160px;
 }
-/* Long headings take two or three lines, so ten columns stay narrow. */
+/* Long headings take two even lines at most, resting on one baseline. */
 .data-table.upl-rows th.rv-head {
-  max-width: 130px;
   white-space: normal;
+  vertical-align: bottom;
+}
+.rv-head .sort-head {
+  max-width: 180px;
+  text-wrap: balance;
 }
 .rv-shows {
   display: flex;

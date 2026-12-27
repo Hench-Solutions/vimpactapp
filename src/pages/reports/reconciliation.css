@@ -346,9 +346,7 @@
 }
 /* A heading that sorts looks like the heading it is. */
 .sort-head {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+  display: inline-block;
   padding: 0;
   border: 0;
   background: none;
@@ -360,7 +358,9 @@
   white-space: inherit;
   cursor: pointer;
 }
+/* The arrow follows the last word, however the heading wraps. */
 .sort-head > span {
+  margin-left: 6px;
   font-size: 10px;
   opacity: 0.45;
 }
