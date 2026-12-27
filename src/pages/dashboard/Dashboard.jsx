@@ -7,13 +7,17 @@ import {
   UsersIcon,
 } from "../../components/Icons";
 import { Bone } from "../../components/LoadingState";
+import DatePicker from "../../components/ui/DatePicker";
+import Select from "../../components/ui/Select";
 import { useAccess } from "../../lib/access";
-import { fetchDashboard, fetchOutstanding } from "../../lib/api";
-import { formatDate } from "../../lib/format";
-import { invalidate, useResource } from "../../lib/useResource";
+import { formatDate, toIsoDay } from "../../lib/format";
+import { useListParams } from "../../lib/useListParams";
+import { invalidate } from "../../lib/useResource";
 import { amount } from "../uploads/uploadFormat";
 import ErrorBanner from "./ErrorBanner";
+import { periodRange, PERIODS, within } from "./period";
 import Reconciliation from "./Reconciliation";
+import { useCounts, useOutstanding } from "./useFigures";
 import YourPages from "./YourPages";
 
 /** One figure that opens its page; blank while it is on the way. `share` (0-100) draws a bar. */
@@ -48,11 +52,8 @@ const percent = (part, whole) =>
   whole > 0 ? Math.round((part / whole) * 100) : 0;
 
 /** Money that has waited too long. The section above shows any error. */
-function Overdue({ path }) {
-  const { data, error } = useResource(
-    "dashboard/outstanding",
-    fetchOutstanding,
-  );
+function Overdue({ path, range }) {
+  const { data, error } = useOutstanding(range);
   if (error && !data) return null;
   const overdue = data?.overdue;
   const share =
@@ -81,7 +82,24 @@ function Overdue({ path }) {
 
 export default function Dashboard() {
   const access = useAccess();
-  const figures = useResource("dashboard", fetchDashboard);
+  const { get, update } = useListParams();
+  const today = toIsoDay(new Date());
+  const period = PERIODS.find((p) => p.value === get("period"))?.value ?? "all";
+  const { from, to } = periodRange(period, today, {
+    from: get("from"),
+    to: get("to"),
+  });
+  const range = { from, to };
+  const figures = useCounts(range);
+
+  function choosePeriod(next) {
+    // Custom dates start as the ones on screen.
+    const dates =
+      next === "custom" ?
+        { from: from || periodRange("year", today).from, to: to || today }
+      : { from: "", to: "" };
+    update({ period: next === "all" ? "" : next, ...dates });
+  }
 
   // Links go to whatever address the page has for this role.
   const pathOf = (key) => access.pages.find((p) => p.key === key)?.path;
@@ -102,25 +120,54 @@ export default function Dashboard() {
             {formatDate(new Date())} · {access.roleName}
           </p>
         </div>
-        {(entries || users || report) && (
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={() => invalidate("dashboard")}
-          >
-            Refresh
-          </button>
-        )}
+        <div className="dash-controls">
+          {(entries || report) && (
+            <div className="dash-period">
+              <Select
+                label="Period"
+                value={period}
+                options={PERIODS}
+                onChange={choosePeriod}
+              />
+              {period === "custom" && (
+                <>
+                  <DatePicker
+                    label="From"
+                    value={from}
+                    max={to || today}
+                    onChange={(day) => update({ from: day })}
+                  />
+                  <DatePicker
+                    label="To"
+                    value={to}
+                    min={from || undefined}
+                    max={today}
+                    onChange={(day) => update({ to: day })}
+                  />
+                </>
+              )}
+            </div>
+          )}
+          {(entries || users || report) && (
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => invalidate("dashboard")}
+            >
+              Refresh
+            </button>
+          )}
+        </div>
       </header>
 
       {figures.error && (
         <ErrorBanner message={figures.error} onRetry={figures.reload} />
       )}
 
-      {report && <Reconciliation path={report} />}
+      {report && <Reconciliation path={report} range={range} />}
 
       <div className="stat-row">
-        {report && <Overdue path={report} />}
+        {report && <Overdue path={report} range={range} />}
         {entries && !failed && (
           <Stat
             icon={TicketIcon}
@@ -129,17 +176,19 @@ export default function Dashboard() {
             hint={
               passes?.untagged ?
                 `of ${passes.total}, oldest ${formatDate(passes.oldest)}`
+              : passes?.total === 0 ?
+                "No gate passes in these dates"
               : "All are tagged with BUSY"
             }
             share={passes ? percent(passes.untagged, passes.total) : 0}
-            to={`${entries}?pending=untagged`}
+            to={`${entries}?${new URLSearchParams(within(range, { pending: "untagged" }))}`}
             tone={passes?.untagged ? "attention" : ""}
           />
         )}
         {users && !failed && (
           <Stat
             icon={UsersIcon}
-            label="Active users"
+            label="Active users now"
             value={people?.active}
             hint={`${people?.active - people?.guards} office, ${people?.guards} ${people?.guards === 1 ? "guard" : "guards"}`}
             to={users}

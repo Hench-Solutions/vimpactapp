@@ -62,6 +62,14 @@ async function postJson(path, body, options) {
 /** Minutes this computer is ahead of UTC, so "today" means today here. */
 const timeZoneOffset = () => -new Date().getTimezoneOffset();
 
+/** Filters as a query string, without the empty ones. */
+const withTimeZone = (filters) =>
+  new URLSearchParams(
+    Object.entries({ ...filters, tz: timeZoneOffset() }).filter(
+      ([, value]) => value !== "" && value != null,
+    ),
+  );
+
 async function getList(path) {
   const res = await send(path);
   if (res.status === 204) return [];
@@ -130,20 +138,16 @@ function resolvePhotoUrl(relativePath) {
 
 /** One page of saved gate passes: { items, total, page, pageSize }. */
 export async function fetchGatePassPage(filters) {
-  const query = new URLSearchParams(
-    Object.entries({ ...filters, tz: timeZoneOffset() }).filter(
-      ([, value]) => value !== "" && value != null,
-    ),
-  );
-  return unwrap(await send(`/GatePass/all?${query}`));
+  return unwrap(await send(`/GatePass/all?${withTimeZone(filters)}`));
 }
 
 export async function fetchGatePass(gatePassId) {
   return unwrap(await send(`/GatePass/${gatePassId}`));
 }
 
-export async function fetchDashboard() {
-  return unwrap(await send("/Dashboard"));
+/** The gate passes and users figures; range: the { from, to } days, "" open. */
+export async function fetchDashboard(range) {
+  return unwrap(await send(`/Dashboard?${withTimeZone(range)}`));
 }
 
 export async function fetchGatePassPhotos(gatePassId) {
@@ -187,12 +191,7 @@ export async function fetchUploadTypes() {
 
 /** One page of upload history: { items, total, page, pageSize }. */
 export async function fetchUploads(filters) {
-  const query = new URLSearchParams(
-    Object.entries({ ...filters, tz: timeZoneOffset() }).filter(
-      ([, value]) => value !== "" && value != null,
-    ),
-  );
-  return unwrap(await send(`/Dump/list?${query}`));
+  return unwrap(await send(`/Dump/list?${withTimeZone(filters)}`));
 }
 
 export async function fetchUpload(dumpId) {
@@ -265,8 +264,10 @@ export async function fetchReceipts() {
 }
 
 /** Unpaid and partly paid totals, and how far each upload reaches. */
-export async function fetchOutstanding() {
-  return unwrap(await send("/Report/outstanding"));
+export async function fetchOutstanding(range) {
+  return unwrap(
+    await send(`/Report/outstanding?${new URLSearchParams(range)}`),
+  );
 }
 
 /** The main parties to choose from, without their locations. */

@@ -2062,6 +2062,37 @@
   justify-content: space-between;
   gap: 12px;
 }
+.dash-controls,
+.dash-period {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.dash-period .control-select {
+  width: auto;
+  min-width: 150px;
+}
+/* On a phone the picker takes a line, and its two dates share the next. */
+@media (max-width: 600px) {
+  .dash-controls,
+  .dash-period {
+    width: 100%;
+  }
+  .dash-period > .control-select {
+    flex: 1;
+    min-width: 0;
+  }
+  .dash-period > .control-select:first-child {
+    flex-basis: 100%;
+  }
+}
+.dash-covers {
+  margin: 0 0 -6px;
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-weight: 700;
+}
 .dash-header h2 {
   margin: 0;
   font-size: 22px;

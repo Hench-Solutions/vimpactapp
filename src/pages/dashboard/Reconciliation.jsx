@@ -2,13 +2,13 @@ import { Link } from "react-router-dom";
 
 import { ArrowRightIcon } from "../../components/Icons";
 import { Bone } from "../../components/LoadingState";
-import { fetchOutstanding } from "../../lib/api";
 import { formatDate, fromIsoDay } from "../../lib/format";
-import { useResource } from "../../lib/useResource";
 import { statusTone } from "../reports/reconciliationStatus";
 import { amount } from "../uploads/uploadFormat";
 import ErrorBanner from "./ErrorBanner";
 import MonthChart from "./MonthChart";
+import { within } from "./period";
+import { useOutstanding } from "./useFigures";
 
 const UPLOADS = [
   ["invoice", "Sales invoices"],
@@ -77,12 +77,9 @@ function Waiting({ statuses, linkTo }) {
 }
 
 /** Money received and still to come, what it waits for, and how fresh the files are. */
-export default function Reconciliation({ path }) {
+export default function Reconciliation({ path, range }) {
   // Its own request: the report takes longer than the other figures.
-  const { data, error, reload } = useResource(
-    "dashboard/outstanding",
-    fetchOutstanding,
-  );
+  const { data, error, refreshing, reload } = useOutstanding(range);
   if (error && !data) return <ErrorBanner message={error} onRetry={reload} />;
 
   const unpaid = data?.unpaid;
@@ -95,11 +92,23 @@ export default function Reconciliation({ path }) {
   /** The report on the invoices these figures were counted from. */
   const linkTo = (filters) =>
     data?.from ?
-      `${path}?${new URLSearchParams({ from: data.from, party: data.party, ...filters })}`
+      `${path}?${new URLSearchParams({ party: data.party, ...within({ from: data.from, to: data.to ?? "" }, filters) })}`
     : path;
+  // What the figures cover, said in days.
+  const first = fromIsoDay(data?.from);
+  const last = fromIsoDay(data?.to ?? data?.upTo.invoice);
+  const covers =
+    first && last ?
+      `Invoices dated ${formatDate(first)} to ${formatDate(last)}`
+    : "";
 
   return (
-    <section className="dash-money" aria-label="Invoice reconciliation">
+    <section
+      className={`dash-money ${refreshing ? "is-refreshing" : ""}`}
+      aria-label="Invoice reconciliation"
+      aria-busy={refreshing}
+    >
+      {covers && <p className="dash-covers">{covers}</p>}
       <div className="money-row">
         <Money
           label="Outstanding"
@@ -123,7 +132,12 @@ export default function Reconciliation({ path }) {
         <Money
           label="Received in bank"
           value={data?.received}
-          hint={`${share}% received, ${100 - share}% outstanding`}
+          hint={
+            data &&
+            (pending + data.received > 0 ?
+              `${share}% received, ${100 - share}% outstanding`
+            : "No invoices in these dates")
+          }
           to={linkTo()}
         >
           <span className="money-progress" aria-hidden="true">
@@ -135,7 +149,10 @@ export default function Reconciliation({ path }) {
       <div className="money-detail">
         <div className="dash-panel">
           <div className="dash-panel-head">
-            <h3>Received and pending, by invoice month</h3>
+            <h3>
+              Received and pending, by invoice month
+              {data?.months.length > 12 && " (latest 12)"}
+            </h3>
             <span className="months-key">
               <span className="received">Received</span>
               <span className="pending">
