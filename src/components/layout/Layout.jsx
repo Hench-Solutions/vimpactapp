@@ -18,6 +18,7 @@ import {
 import { invalidate } from "../../lib/useResource";
 import ComingSoon from "../../pages/ComingSoon";
 import { PageSkeleton } from "../LoadingState";
+import ResetPage from "./ResetPage";
 import Sidebar from "./Sidebar";
 import TopNav from "./TopNav";
 
@@ -225,10 +226,18 @@ export default function Layout() {
                 <Route
                   key={page.key}
                   path={page.path}
-                  element={SCREENS[page.key] ?? <ComingSoon page={page} />}
+                  element={
+                    <ResetPage>
+                      {SCREENS[page.key] ?? <ComingSoon page={page} />}
+                    </ResetPage>
+                  }
                 />,
                 ...(SUB_SCREENS[page.key] ?? []).map((sub) => (
-                  <Route key={sub.path} path={sub.path} element={sub.element} />
+                  <Route
+                    key={sub.path}
+                    path={sub.path}
+                    element={<ResetPage>{sub.element}</ResetPage>}
+                  />
                 )),
               ])}
               {/* Anything else, including pages this role lost, goes home. */}

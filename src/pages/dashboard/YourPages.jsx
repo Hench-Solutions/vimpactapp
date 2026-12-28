@@ -12,7 +12,6 @@ import {
 
 /** A picture for each page; a page without one shows its first letter. */
 const PAGE_ICONS = {
-  "gatepass.review": TicketIcon,
   "gatepass.entries": TicketIcon,
   "users.list": UsersIcon,
   "users.roles": ShieldIcon,

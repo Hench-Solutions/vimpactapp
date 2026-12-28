@@ -1,6 +1,7 @@
 import { ChartIcon } from "../../components/Icons";
 import DatePicker from "../../components/ui/DatePicker";
 import EmptyState from "../../components/ui/EmptyState";
+import { useResetPage } from "../../lib/resetPage";
 
 import "./reconciliation.css";
 
@@ -18,12 +19,12 @@ export default function ReportForm({
   question,
   busy,
   onGenerate,
-  onReset,
   searchLabel = "Search",
   actions,
   children,
 }) {
   const { draft, setDraft, today, needed, generated } = filters;
+  const reset = useResetPage();
   return (
     <>
       <form
@@ -70,11 +71,7 @@ export default function ReportForm({
         <button type="submit" className="btn btn-primary" disabled={busy}>
           {busy ? "Generating…" : "Generate"}
         </button>
-        <button
-          type="button"
-          className="btn btn-secondary"
-          onClick={() => (onReset ?? filters.reset)()}
-        >
+        <button type="button" className="btn btn-secondary" onClick={reset}>
           Reset
         </button>
         {actions}

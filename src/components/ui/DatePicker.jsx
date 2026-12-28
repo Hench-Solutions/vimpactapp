@@ -39,8 +39,9 @@ export default function DatePicker({
   const first = new Date(cursor.getFullYear(), cursor.getMonth(), 1);
   const start = addDays(first, -((first.getDay() + 6) % 7));
   const days = Array.from({ length: 42 }, (_, i) => addDays(start, i));
-  const allowed = (iso) => (!min || iso >= min) && (!max || iso <= max);
   const today = toIsoDay(new Date());
+  // Every date here has already happened: never past today.
+  const allowed = (iso) => (!min || iso >= min) && iso <= (max || today);
 
   function pick(iso) {
     pop.close();

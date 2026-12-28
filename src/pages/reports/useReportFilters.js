@@ -38,21 +38,19 @@ export function useReportFilters(names, { atOnce = false } = {}) {
       setNeeded("Choose a date range or enter some text first.");
       return;
     }
+    // A date typed into the address can still be past today.
+    if (dated && (draft.from > today || draft.to > today)) {
+      setNeeded("Dates cannot be after today.");
+      return;
+    }
     setNeeded("");
     const same = names.every((name) => draft[name] === asked[name]);
     refresh(draft, same);
     if (!same) update(draft);
   }
 
-  /** Back to how the screen opens; extra: other address values to clear. */
-  function reset(extra) {
-    setNeeded("");
-    setDraft(fresh);
-    update({ ...blank, ...extra });
-  }
-
   return {
-    ...{ reset, page, pageSize, get, update, today },
+    ...{ page, pageSize, get, update, today },
     ...{ asked, generated, draft, setDraft, needed, submit, sort, sortBy },
   };
 }

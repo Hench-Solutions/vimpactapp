@@ -140,7 +140,6 @@ export default function MissingReceipts() {
         dateName="Invoice date"
         busy={loading || refreshing}
         onGenerate={() => filters.submit(reload)}
-        onReset={() => filters.reset({ show: "" })}
       />
 
       {error && (

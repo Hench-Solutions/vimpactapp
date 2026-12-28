@@ -125,7 +125,10 @@ export default function Roles() {
         Mode: draft.key ? "Update" : "Add",
         RoleKey: draft.key,
         Name: draft.name,
-        PageKeys: draft.pageKeys,
+        // Only pages listed here; the API keeps the role's others.
+        PageKeys: draft.pageKeys.filter((key) =>
+          pages.some((page) => page.key === key),
+        ),
       },
       "Saved. Users with this role see the change when their page reloads.",
       draft.key,

@@ -13,6 +13,7 @@ import {
   readLabelExcel,
 } from "../../lib/labelExcel";
 import { paginate } from "../../lib/paginate";
+import { useResetPage } from "../../lib/resetPage";
 import { useSort } from "../../lib/useSort";
 import { sortRows, yearStart } from "../reports/reportRows";
 import BoxLabel from "./BoxLabel";
@@ -80,6 +81,7 @@ export default function LabelPrinting() {
   const [dates, setDates] = useState(startDates);
   const [saved, setSaved] = useState(null); // { ok, message } for a file chosen here
   const latestSave = useRef(0); // only the newest file's result is shown
+  const resetPage = useResetPage();
 
   useEffect(() => {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
@@ -294,9 +296,9 @@ export default function LabelPrinting() {
           setTablePage(1);
         }}
         reset={() => {
-          setDates(startDates());
-          setSearch("");
-          setTablePage(1);
+          // The file is kept for coming back to this screen: not after Reset.
+          keepUpload(null);
+          resetPage();
         }}
       />
 
