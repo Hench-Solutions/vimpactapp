@@ -81,6 +81,38 @@ describe("headings are checked before a file is uploaded", () => {
     expect(problem.message).toMatch(/IRN - Flipkart headings were not found/);
   });
 
+  test("a Stock Status file is accepted even with extra BUSY columns", async () => {
+    const stock = {
+      key: "stock",
+      label: "Stock Status",
+      looseHeadings: true,
+      headings: ["Item Details", "Parent Group", "Unit", "Price"],
+    };
+    expect(
+      await checkFileHeadings(
+        fileOf([
+          ["VIMPACT CARE"],
+          [
+            "SKU CODE",
+            "Item Details",
+            "Parent Group",
+            "Packaging Qty.",
+            "Qty.",
+            "Unit",
+            "Price",
+            "Amount",
+          ],
+        ]),
+        stock,
+      ),
+    ).toBeNull();
+    const problem = await checkFileHeadings(
+      fileOf([["Item Details", "Unit", "Price"]]),
+      stock,
+    );
+    expect(problem.message).toMatch(/Stock Status headings were not found/);
+  });
+
   test("a file that is not a workbook is refused", async () => {
     const problem = await checkFileHeadings(
       new File(["hello"], "a.xlsx"),

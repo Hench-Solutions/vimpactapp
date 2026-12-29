@@ -10,9 +10,10 @@ import { Bone } from "../../components/LoadingState";
 import DatePicker from "../../components/ui/DatePicker";
 import Select from "../../components/ui/Select";
 import { useAccess } from "../../lib/access";
+import { fetchStockDates } from "../../lib/api";
 import { formatDate, toIsoDay } from "../../lib/format";
 import { useListParams } from "../../lib/useListParams";
-import { invalidate } from "../../lib/useResource";
+import { invalidate, useResource } from "../../lib/useResource";
 import { amount } from "../uploads/uploadFormat";
 import ErrorBanner from "./ErrorBanner";
 import { periodRange, PERIODS, within } from "./period";
@@ -106,6 +107,12 @@ export default function Dashboard() {
   const entries = pathOf("gatepass.entries");
   const users = pathOf("users.list");
   const report = pathOf("reports.mis");
+  const stockView = pathOf("stock.view");
+  const stock = useResource(
+    stockView ? "stock-view-dates:" : "stock-view-dates:skip",
+    () => (stockView ? fetchStockDates() : Promise.resolve({ dates: [] })),
+  );
+  const latestStock = stock.data?.dates?.[0];
   const failed = figures.error && !figures.data;
   const passes = figures.data?.gatePasses;
   const people = figures.data?.users;
@@ -194,14 +201,24 @@ export default function Dashboard() {
             to={users}
           />
         )}
-        <div className="stat soon">
-          <span className="page-tile-mark" aria-hidden="true">
-            <ChartIcon size={18} />
-          </span>
-          <span className="stat-label">Inventory &amp; production</span>
-          <span className="stat-value">Coming soon</span>
-          <span className="stat-hint">Stock and output will show here</span>
-        </div>
+        {stockView && (
+          <Stat
+            icon={ChartIcon}
+            label="Latest stock count"
+            value={
+              latestStock ? `₹${amount(latestStock.totalAmount)}`
+              : stock.loading ?
+                undefined
+              : "—"
+            }
+            hint={
+              latestStock ?
+                `${formatDate(latestStock.countDate)} · ${latestStock.itemCount} items`
+              : "No count submitted yet"
+            }
+            to={stockView}
+          />
+        )}
       </div>
 
       {shortcuts.length > 0 && <YourPages pages={shortcuts} />}

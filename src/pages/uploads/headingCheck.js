@@ -31,7 +31,29 @@ function headingRow(grid, headings) {
  * The problems with a sheet's top rows, or null if the headings match.
  * `others`: the other file types, to say which one a wrong file looks like.
  */
+function stockHeadingProblems(grid, type) {
+  const names = [
+    ["item details", "item name"],
+    ["parent group"],
+    ["unit"],
+    ["price", "price per unit"],
+  ];
+  const index = grid.slice(0, HEADING_SEARCH).findIndex((row) => {
+    const cells = new Set(row.map(tidy));
+    return names.every((group) => group.some((name) => cells.has(name)));
+  });
+  if (index === -1)
+    return {
+      message: `The ${type.label} headings were not found on the first sheet, so nothing was uploaded. Check that this is the right file.`,
+      details: [
+        `${type.label} files need: Item Details (or Item name) | Parent Group | Unit | Price`,
+      ],
+    };
+  return null;
+}
+
 function headingProblems(grid, type, others = []) {
+  if (type.looseHeadings) return stockHeadingProblems(grid, type);
   const index = headingRow(grid, type.headings);
   if (index === -1) {
     const looksLike = others.find(

@@ -337,3 +337,41 @@ export async function uploadDataFile(typeKey, file, onCreated, path = "/Dump") {
   await postJson(path, { Mode: "Complete", DumpId: dumpId });
   return dumpId;
 }
+
+const withQuery = (path, filters) => {
+  const query = new URLSearchParams(
+    Object.entries(filters ?? {}).filter(
+      ([, value]) => value !== "" && value != null,
+    ),
+  );
+  const text = query.toString();
+  return text ? `${path}?${text}` : path;
+};
+
+export async function fetchStockMasters(filters) {
+  return unwrap(await send(withQuery("/Stock/masters", filters)));
+}
+
+export async function saveStockMasters(fields) {
+  return postJson("/Stock/masters", fields);
+}
+
+export async function fetchStockEntryOptions(filters) {
+  return unwrap(await send(withQuery("/Stock/entry/options", filters)));
+}
+
+export async function submitStockCount(fields) {
+  return postJson("/Stock/entry", fields);
+}
+
+export async function fetchStockDates(filters) {
+  return unwrap(await send(withQuery("/Stock/view/dates", filters)));
+}
+
+export async function fetchStockView(filters) {
+  return unwrap(await send(withQuery("/Stock/view", filters)));
+}
+
+export async function voidStockCount(countId, reason) {
+  return postJson("/Stock/view/void", { CountId: countId, Reason: reason });
+}

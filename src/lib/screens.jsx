@@ -7,6 +7,9 @@ import GatePassDetail from "../pages/gatepass/Detail";
 import InvoiceReconciliation from "../pages/reports/InvoiceReconciliation";
 import MissingReceipts from "../pages/reports/MissingReceipts";
 import PurchaseVouchers from "../pages/reports/PurchaseVouchers";
+import StockEntry from "../pages/stock/StockEntry";
+import StockMasters from "../pages/stock/StockMasters";
+import StockView from "../pages/stock/StockView";
 import Records from "../pages/uploads/Records";
 import UploadDetail from "../pages/uploads/UploadDetail";
 import Uploads from "../pages/uploads/Uploads";
@@ -39,6 +42,9 @@ export const SCREENS = {
       <LabelPrinting />
     </Suspense>
   ),
+  "stock.entry": <StockEntry />,
+  "stock.view": <StockView />,
+  "stock.masters": <StockMasters />,
 };
 
 /** Extra routes that belong to a page. */
