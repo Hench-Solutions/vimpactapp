@@ -173,3 +173,11 @@ export function ChartIcon(props) {
     </Icon>
   );
 }
+
+export function PlusIcon(props) {
+  return (
+    <Icon size={16} {...props}>
+      <path d="M12 5v14M5 12h14" {...stroke} />
+    </Icon>
+  );
+}
