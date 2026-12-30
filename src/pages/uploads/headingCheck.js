@@ -32,12 +32,7 @@ function headingRow(grid, headings) {
  * `others`: the other file types, to say which one a wrong file looks like.
  */
 function stockHeadingProblems(grid, type) {
-  const names = [
-    ["item details", "item name"],
-    ["parent group"],
-    ["unit"],
-    ["price", "price per unit"],
-  ];
+  const names = [["item details", "item name"], ["parent group"], ["unit"]];
   const index = grid.slice(0, HEADING_SEARCH).findIndex((row) => {
     const cells = new Set(row.map(tidy));
     return names.every((group) => group.some((name) => cells.has(name)));
@@ -46,7 +41,7 @@ function stockHeadingProblems(grid, type) {
     return {
       message: `The ${type.label} headings were not found on the first sheet, so nothing was uploaded. Check that this is the right file.`,
       details: [
-        `${type.label} files need: Item Details (or Item name) | Parent Group | Unit | Price`,
+        `${type.label} files need: Item Details (or Item name) | Parent Group | Unit`,
       ],
     };
   return null;

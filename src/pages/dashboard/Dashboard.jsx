@@ -206,14 +206,15 @@ export default function Dashboard() {
             icon={ChartIcon}
             label="Latest stock count"
             value={
-              latestStock ? `₹${amount(latestStock.totalAmount)}`
+              latestStock ?
+                `${latestStock.itemCount} ${latestStock.itemCount === 1 ? "item" : "items"}`
               : stock.loading ?
                 undefined
               : "—"
             }
             hint={
               latestStock ?
-                `${formatDate(latestStock.countDate)} · ${latestStock.itemCount} items`
+                formatDate(latestStock.countDate)
               : "No count submitted yet"
             }
             to={stockView}

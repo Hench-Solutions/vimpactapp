@@ -86,7 +86,7 @@ describe("headings are checked before a file is uploaded", () => {
       key: "stock",
       label: "Stock Status",
       looseHeadings: true,
-      headings: ["Item Details", "Parent Group", "Unit", "Price"],
+      headings: ["Item Details", "Parent Group", "Unit"],
     };
     expect(
       await checkFileHeadings(
@@ -107,7 +107,7 @@ describe("headings are checked before a file is uploaded", () => {
       ),
     ).toBeNull();
     const problem = await checkFileHeadings(
-      fileOf([["Item Details", "Unit", "Price"]]),
+      fileOf([["Item Details", "Unit"]]),
       stock,
     );
     expect(problem.message).toMatch(/Stock Status headings were not found/);

@@ -7,7 +7,6 @@ import TableTools from "../../components/ui/TableTools";
 import { fetchStockMasters, saveStockMasters } from "../../lib/api";
 import { paginate, skeletonRows } from "../../lib/paginate";
 import { invalidate, useResource } from "../../lib/useResource";
-import { amount } from "../uploads/uploadFormat";
 
 import "./stock.css";
 
@@ -604,7 +603,6 @@ function ItemsTab({
               <th>Item name</th>
               <th>Parent group</th>
               <th>Unit</th>
-              <th>Price</th>
               <th>Pcs/case</th>
               <th>Status</th>
               <th></th>
@@ -613,7 +611,7 @@ function ItemsTab({
           <tbody>
             {items.rows.length === 0 && (
               <tr>
-                <td colSpan={7} className="table-empty">
+                <td colSpan={6} className="table-empty">
                   No items yet. Upload the Stock Status file from Data Uploads,
                   or add an item.
                 </td>
@@ -630,7 +628,6 @@ function ItemsTab({
                 </td>
                 <td>{item.groupName}</td>
                 <td>{item.unitCode}</td>
-                <td>{amount(item.price)}</td>
                 <td>{item.pcsPerCase ?? "—"}</td>
                 <td>{item.isActive ? "Active" : "Inactive"}</td>
                 <td>
@@ -674,10 +671,6 @@ function ItemsTab({
               <div>
                 <dt>Unit</dt>
                 <dd>{item.unitCode}</dd>
-              </div>
-              <div>
-                <dt>Price</dt>
-                <dd>{amount(item.price)}</dd>
               </div>
               <div>
                 <dt>Pcs/case</dt>
@@ -727,7 +720,6 @@ function ItemModal({ item, groups, units, onCancel, onSaved }) {
     SkuCode: item?.skuCode || "",
     GroupId: item ? String(item.groupId) : "",
     UnitId: item ? String(item.unitId) : "",
-    Price: item ? String(item.price) : "0",
     PcsPerCase: item?.pcsPerCase ? String(item.pcsPerCase) : "",
     IsActive: item ? item.isActive : true,
   });
@@ -792,13 +784,6 @@ function ItemModal({ item, groups, units, onCancel, onSaved }) {
             onChange={(UnitId) => setForm({ ...form, UnitId })}
           />
         </div>
-        <label className="login-field">
-          <span>Price per unit</span>
-          <input
-            value={form.Price}
-            onChange={(e) => setForm({ ...form, Price: e.target.value })}
-          />
-        </label>
         <label className="login-field">
           <span>Pieces per case (optional)</span>
           <input

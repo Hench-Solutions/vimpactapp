@@ -13,6 +13,7 @@ import {
 /** A picture for each page; a page without one shows its first letter. */
 const PAGE_ICONS = {
   "gatepass.entries": TicketIcon,
+  "gatepass.missed": ChartIcon,
   "users.list": UsersIcon,
   "users.roles": ShieldIcon,
   "dispatch.labels": TagIcon,

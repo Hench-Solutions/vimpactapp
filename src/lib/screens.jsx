@@ -4,6 +4,7 @@ import { PageSkeleton } from "../components/LoadingState";
 import Dashboard from "../pages/dashboard/Dashboard";
 import AllEntries from "../pages/gatepass/AllEntries";
 import GatePassDetail from "../pages/gatepass/Detail";
+import MissedGatePass from "../pages/gatepass/MissedGatePass";
 import InvoiceReconciliation from "../pages/reports/InvoiceReconciliation";
 import MissingReceipts from "../pages/reports/MissingReceipts";
 import PurchaseVouchers from "../pages/reports/PurchaseVouchers";
@@ -27,6 +28,7 @@ const LabelPrinting = lazy(() => import("../pages/dispatch/LabelPrinting"));
 export const SCREENS = {
   dashboard: <Dashboard />,
   "gatepass.entries": <AllEntries />,
+  "gatepass.missed": <MissedGatePass />,
   "users.list": <Users />,
   "users.roles": <Roles />,
   "data.uploads": <Uploads />,

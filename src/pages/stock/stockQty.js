@@ -1,10 +1,3 @@
-/** Quantity × master price, money to 2 decimals. */
-export const lineAmount = (qty, price) => {
-  const qtyMilli = Math.round(Number(qty) * 1000);
-  const pricePaise = Math.round(Number(price) * 100);
-  return Math.round((qtyMilli * pricePaise) / 1000) / 100;
-};
-
 export function quantityProblem(raw, allowsDecimals) {
   if (raw === "" || raw == null) return "Enter the quantity.";
   const n = Number(String(raw).replace(/,/g, ""));

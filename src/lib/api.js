@@ -244,6 +244,14 @@ export async function fetchReconciliation(filters) {
   return postJson("/Report/reconciliation", filters);
 }
 
+/** Purchase invoices with no gate pass, fitting { search, from, to }: { items }. */
+export async function fetchMissedGatePasses(filters) {
+  const query = new URLSearchParams(
+    Object.entries(filters).filter(([, value]) => value !== ""),
+  );
+  return unwrap(await send(`/Report/missed-gate-passes?${query}`));
+}
+
 /** Every purchase voucher that fits { search, from, to }: { items }. */
 export async function fetchPurchases(filters) {
   const query = new URLSearchParams(

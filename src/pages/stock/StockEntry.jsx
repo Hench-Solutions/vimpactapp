@@ -6,9 +6,8 @@ import { fetchStockEntryOptions, submitStockCount } from "../../lib/api";
 import { toIsoDay } from "../../lib/format";
 import { getSession } from "../../lib/session";
 import { invalidate, useResource } from "../../lib/useResource";
-import { amount } from "../uploads/uploadFormat";
 import ItemSearch from "./ItemSearch";
-import { formatQty, lineAmount, quantityProblem } from "./stockQty";
+import { formatQty, quantityProblem } from "./stockQty";
 
 import "./stock.css";
 
@@ -58,10 +57,6 @@ export default function StockEntry() {
   }, [data, groupId, lines, editId]);
   const item = data?.items.find((row) => row.itemId === itemId);
   const qtyError = item && qty ? quantityProblem(qty, item.allowsDecimals) : "";
-  const previewAmount =
-    item && qty && !qtyError ? lineAmount(qty, item.price) : null;
-  const total =
-    lines.reduce((sum, line) => sum + Math.round(line.amount * 100), 0) / 100;
 
   useEffect(() => {
     localStorage.setItem(draftKey(date), JSON.stringify(lines));
@@ -127,10 +122,7 @@ export default function StockEntry() {
       itemId: item.itemId,
       groupName: item.groupName,
       itemName: item.itemName,
-      unitCode: item.unitCode,
-      price: item.price,
       quantity: Number(qty),
-      amount: lineAmount(qty, item.price),
     };
     setLines((prev) =>
       editId ?
@@ -216,7 +208,7 @@ export default function StockEntry() {
             />
           </div>
           <label className="toolbar-field">
-            <span>Quantity{item ? ` (${item.unitCode})` : ""}</span>
+            <span>Quantity</span>
             <input
               className="control"
               inputMode="decimal"
@@ -243,20 +235,6 @@ export default function StockEntry() {
             {qtyError}
           </p>
         )}
-        <div className="stock-quiet">
-          <div>
-            <span>Unit</span>
-            <b>{item?.unitCode || "—"}</b>
-          </div>
-          <div>
-            <span>Price from master</span>
-            <b>{item ? amount(item.price) : "—"}</b>
-          </div>
-          <div>
-            <span>Amount</span>
-            <b>{previewAmount == null ? "—" : amount(previewAmount)}</b>
-          </div>
-        </div>
       </div>
 
       {(error || options.error) && (
@@ -278,16 +256,13 @@ export default function StockEntry() {
               <th>Parent group</th>
               <th>Item</th>
               <th>Quantity</th>
-              <th>Unit</th>
-              <th>Price</th>
-              <th>Amount</th>
               <th></th>
             </tr>
           </thead>
           <tbody>
             {lines.length === 0 && (
               <tr>
-                <td colSpan={8} className="table-empty">
+                <td colSpan={5} className="table-empty">
                   No items added yet. Choose a group and item, enter the
                   quantity, then Add.
                 </td>
@@ -299,9 +274,6 @@ export default function StockEntry() {
                 <td>{line.groupName}</td>
                 <td>{line.itemName}</td>
                 <td>{formatQty(line.quantity)}</td>
-                <td>{line.unitCode}</td>
-                <td>{amount(line.price)}</td>
-                <td>{amount(line.amount)}</td>
                 <td>
                   <button
                     type="button"
@@ -343,17 +315,7 @@ export default function StockEntry() {
               </div>
               <div>
                 <dt>Quantity</dt>
-                <dd>
-                  {formatQty(line.quantity)} {line.unitCode}
-                </dd>
-              </div>
-              <div>
-                <dt>Price</dt>
-                <dd>{amount(line.price)}</dd>
-              </div>
-              <div>
-                <dt>Amount</dt>
-                <dd>{amount(line.amount)}</dd>
+                <dd>{formatQty(line.quantity)}</dd>
               </div>
             </dl>
             <button
@@ -378,7 +340,6 @@ export default function StockEntry() {
         <span>
           {lines.length} {lines.length === 1 ? "item" : "items"}
         </span>
-        <strong>Total amount {amount(total)}</strong>
         <button
           type="button"
           className="btn btn-primary"
@@ -395,8 +356,7 @@ export default function StockEntry() {
           {data.entries.map((entry) => (
             <p key={entry.countId}>
               {entry.countNo} · {entry.submittedBy} · {entry.itemCount}{" "}
-              {entry.itemCount === 1 ? "item" : "items"} ·{" "}
-              {amount(entry.totalAmount)}
+              {entry.itemCount === 1 ? "item" : "items"}
             </p>
           ))}
         </div>
@@ -446,7 +406,6 @@ export default function StockEntry() {
             <h3>Submit this count?</h3>
             <p className="tag-modal-sub">
               {lines.length} {lines.length === 1 ? "item" : "items"} on {date}.
-              Price is taken from the master.
             </p>
             <ul className="stock-review-lines">
               {lines.map((line) => (
@@ -454,17 +413,12 @@ export default function StockEntry() {
                   <span>
                     {line.itemName}
                     <small>
-                      {line.groupName} · {formatQty(line.quantity)}{" "}
-                      {line.unitCode}
+                      {line.groupName} · {formatQty(line.quantity)}
                     </small>
                   </span>
-                  <b>{amount(line.amount)}</b>
                 </li>
               ))}
             </ul>
-            <p>
-              Total amount <b>{amount(total)}</b>
-            </p>
             <div className="tag-modal-actions">
               <button
                 type="button"

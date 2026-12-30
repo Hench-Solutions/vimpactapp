@@ -14,7 +14,6 @@ import { formatDate } from "../../lib/format";
 import { paginate } from "../../lib/paginate";
 import { invalidate, useResource } from "../../lib/useResource";
 import { downloadExcel, numbered } from "../reports/reportFile";
-import { amount } from "../uploads/uploadFormat";
 import { formatQty } from "./stockQty";
 
 import "./stock.css";
@@ -25,8 +24,6 @@ const COLUMNS = [
   { heading: "Unit", value: (r) => r.unitCode },
   { heading: "Quantity", value: (r) => r.quantity },
   { heading: "Change vs previous count", value: (r) => r.change },
-  { heading: "Price", kind: "money", value: (r) => r.price },
-  { heading: "Amount", kind: "money", value: (r) => r.amount },
   { heading: "Entry no.", value: (r) => r.countNo },
 ];
 
@@ -66,14 +63,14 @@ export default function StockView() {
     () =>
       selected ?
         fetchStockView({ date: selected, search, group })
-      : Promise.resolve({ items: [], totalAmount: 0 }),
+      : Promise.resolve({ items: [] }),
   );
   const allOnDate = useResource(
     selected ? `stock-view:${selected}::` : "stock-view-groups:none",
     () =>
       selected ?
         fetchStockView({ date: selected })
-      : Promise.resolve({ items: [], totalAmount: 0 }),
+      : Promise.resolve({ items: [] }),
   );
   const items = useMemo(() => view.data?.items ?? [], [view.data]);
   const shown = paginate(items, page, pageSize);
@@ -109,7 +106,7 @@ export default function StockView() {
       )}
       {dates.loading && (
         <ListSkeleton
-          headings={["Item", "Quantity", "Amount"]}
+          headings={["Item", "Quantity", "Unit"]}
           cardLabels={["Quantity"]}
           rows={6}
         />
@@ -156,8 +153,7 @@ export default function StockView() {
               >
                 <b>{formatDate(row.countDate)}</b>
                 <small>
-                  {amount(row.totalAmount)} · {row.itemCount}{" "}
-                  {row.itemCount === 1 ? "item" : "items"} ·{" "}
+                  {row.itemCount} {row.itemCount === 1 ? "item" : "items"} ·{" "}
                   {row.people.join(", ")}
                 </small>
               </button>
@@ -221,8 +217,6 @@ export default function StockView() {
                     <th>Unit</th>
                     <th>Quantity</th>
                     <th>Change vs previous count</th>
-                    <th>Price</th>
-                    <th>Amount</th>
                     <th>Entry no.</th>
                   </tr>
                 </thead>
@@ -230,7 +224,7 @@ export default function StockView() {
                   {grouped.map((row, i) =>
                     row.group ?
                       <tr key={`g-${row.group}`} className="stock-group-row">
-                        <td colSpan={7}>{row.group}</td>
+                        <td colSpan={5}>{row.group}</td>
                       </tr>
                     : <tr key={`${row.countNo}-${row.itemId}-${i}`}>
                         <td>{row.itemName}</td>
@@ -239,8 +233,6 @@ export default function StockView() {
                         <td className={changeClass(row.change)}>
                           {changeText(row.change)}
                         </td>
-                        <td>{amount(row.price)}</td>
-                        <td>{amount(row.amount)}</td>
                         <td>{row.countNo}</td>
                       </tr>,
                   )}
@@ -276,14 +268,6 @@ export default function StockView() {
                         </dd>
                       </div>
                       <div>
-                        <dt>Price</dt>
-                        <dd>{amount(row.price)}</dd>
-                      </div>
-                      <div>
-                        <dt>Amount</dt>
-                        <dd>{amount(row.amount)}</dd>
-                      </div>
-                      <div>
                         <dt>Entry no.</dt>
                         <dd>{row.countNo}</dd>
                       </div>
@@ -305,7 +289,6 @@ export default function StockView() {
               <span>
                 {items.length} {items.length === 1 ? "item" : "items"} shown
               </span>
-              <strong>Amount {amount(view.data?.totalAmount || 0)}</strong>
             </div>
             {canVoid && current && (
               <div className="stock-panel">
