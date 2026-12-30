@@ -885,10 +885,24 @@
   margin: 0;
   padding: 0;
   display: grid;
-  /* Equal columns and equal rows; a short last row stays on the left. */
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   grid-auto-rows: 1fr;
   gap: 12px;
+}
+@media (max-width: 1150px) {
+  .page-tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .page-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 359px) {
+  .page-tiles {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .page-tiles li {
   display: flex;
@@ -896,17 +910,20 @@
 }
 .page-tile {
   flex: 1;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  min-width: 0;
+  display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 14px 16px;
-  min-height: 84px;
+  gap: 10px;
+  padding: 10px 12px;
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: var(--surface-radius);
   box-shadow: var(--shadow);
-  color: var(--ink-faint);
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: break-word;
   transition:
     border-color 0.15s ease,
     transform 0.15s ease;
@@ -916,60 +933,15 @@
   color: var(--brand-green-dark);
   transform: translateY(-1px);
 }
-/* A page not ready yet: quieter, and says so. */
-.page-tile.soon {
-  background: transparent;
-  border-style: dashed;
-  box-shadow: none;
-}
-.page-tile.soon .page-tile-mark,
-.page-tile.soon .page-tile-text {
-  opacity: 0.6;
-}
-.page-tile-soon {
-  padding: 2px 9px;
-  border-radius: 999px;
-  background: var(--paper-sunk);
-  color: var(--ink-soft);
-  font-size: 11px;
-  font-weight: 700;
-}
-.page-tile:focus-visible {
-  outline: 2px solid var(--focus-color);
-  outline-offset: 2px;
-}
 .page-tile-mark {
-  width: 42px;
-  height: 42px;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
   display: grid;
   place-items: center;
   border-radius: 10px;
   background: var(--brand-green-soft);
   color: var(--brand-green-dark);
-  font-size: 17px;
-  font-weight: 800;
-}
-.page-tile-text {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 0;
-  overflow-wrap: break-word;
-}
-.page-tile-title {
-  font-size: 15px;
-  font-weight: 800;
-  color: var(--ink);
-}
-.page-tile-hint {
-  font-size: 12.5px;
-  line-height: 1.4;
-  color: var(--ink-soft);
-  /* Tiles stay the same height whatever a page's description says. */
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
 }
 /* ===================== COMING SOON ===================== */
 .coming-soon {
@@ -2241,8 +2213,6 @@
   position: absolute;
   top: 12px;
   right: 14px;
-  width: 32px;
-  height: 32px;
 }
 .stat.attention .money-progress span {
   background: var(--warn);

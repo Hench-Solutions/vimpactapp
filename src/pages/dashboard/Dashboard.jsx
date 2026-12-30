@@ -17,9 +17,9 @@ import { invalidate, useResource } from "../../lib/useResource";
 import { amount, fileDate } from "../uploads/uploadFormat";
 import ErrorBanner from "./ErrorBanner";
 import { periodRange, PERIODS, within } from "./period";
+import QuickActions from "./QuickActions";
 import Reconciliation from "./Reconciliation";
 import { useCounts, useOutstanding } from "./useFigures";
-import YourPages from "./YourPages";
 
 /** One figure that opens its page; blank while it is on the way. `share` (0-100) draws a bar. */
 function Stat({ icon: Icon, label, value, hint, share, to, tone }) {
@@ -116,7 +116,6 @@ export default function Dashboard() {
   const failed = figures.error && !figures.data;
   const passes = figures.data?.gatePasses;
   const people = figures.data?.users;
-  const shortcuts = access.pages.filter((page) => page.description);
 
   return (
     <div className="dash-page">
@@ -230,7 +229,7 @@ export default function Dashboard() {
         )}
       </div>
 
-      {shortcuts.length > 0 && <YourPages pages={shortcuts} />}
+      <QuickActions pages={access.pages} />
     </div>
   );
 }

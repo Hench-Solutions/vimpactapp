@@ -132,14 +132,11 @@ export function UsersIcon(props) {
   );
 }
 
-export function ShieldIcon(props) {
+export function BoxIcon(props) {
   return (
     <Icon {...props}>
-      <path
-        d="M12 3.5l7 2.5v5.5c0 4-2.8 7-7 9-4.2-2-7-5-7-9V6l7-2.5z"
-        {...stroke}
-      />
-      <path d="M9 12l2.2 2.2L15.5 10" {...stroke} />
+      <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z" {...stroke} />
+      <path d="M4 7.5l8 4.5 8-4.5M12 12v9" {...stroke} />
     </Icon>
   );
 }

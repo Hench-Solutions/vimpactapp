@@ -48,10 +48,6 @@ export function mergeStockPages(pages) {
         ...kept,
         title: "Stock Entries",
         path: "/stock",
-        description:
-          kept.key === "stock.entry" ?
-            "Add and look up stock entries"
-          : "Look up stock entries",
       }
     : isStockPage(page) ? []
     : page,
