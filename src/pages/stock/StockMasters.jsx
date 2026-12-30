@@ -92,7 +92,7 @@ const MASTERS = [
             .map((u) => ({ value: String(u.unitId), label: u.unitCode })),
       },
     ],
-    off: "Stock can no longer be added for this item. Its earlier counts are kept.",
+    off: "Stock can no longer be added for this item. Its earlier entries are kept.",
   },
   {
     key: "groups",
@@ -108,11 +108,11 @@ const MASTERS = [
     empty: "No parent groups yet.",
     columns: [
       ["Group Name", (r) => r.groupName],
-      ["In Stock Count", (r) => labelOf(YES_NO, r.showInStockEntry)],
+      ["In Stock Entries", (r) => labelOf(YES_NO, r.showInStockEntry)],
       ["Items", (r) => r.itemCount],
     ],
     filter: {
-      label: "In stock count",
+      label: "In stock entries",
       all: "All",
       options: () => YES_NO,
       of: (r) => yesNo(r.showInStockEntry),
@@ -126,7 +126,7 @@ const MASTERS = [
       },
       {
         name: "ShowInStockEntry",
-        label: "Show in stock count",
+        label: "Show in stock entries",
         from: "showInStockEntry",
         options: () => YES_NO,
         flag: "yes",
@@ -220,8 +220,10 @@ export default function StockMasters() {
 }
 
 function MasterList({ master, onShow }) {
-  const masters = useResource("stock-masters", fetchStockMasters);
-  const { data, error, loading, refreshing, reload } = masters;
+  const { data, error, loading, refreshing, reload } = useResource(
+    "stock-masters",
+    fetchStockMasters,
+  );
   const rows = data?.[master.key] ?? [];
   const [editing, setEditing] = useState(undefined); // undefined = closed, null = add
   const [toggling, setToggling] = useState(null);
@@ -263,7 +265,6 @@ function MasterList({ master, onShow }) {
     setToggling(null);
     invalidate("stock-masters");
     invalidate("stock-entry");
-    invalidate("stock-view");
   }
 
   const actions = (row) => (

@@ -52,7 +52,7 @@ export const SCREENS = {
 
 const OLD_STOCK_PATHS = ["/stock/entry", "/stock/view"].map((path) => ({
   path,
-  title: "Stock Count",
+  title: "Stock Entries",
   element: <Navigate to="/stock" replace />,
 }));
 

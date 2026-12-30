@@ -14,7 +14,7 @@ import { fetchStockDates } from "../../lib/api";
 import { formatDate, toIsoDay } from "../../lib/format";
 import { useListParams } from "../../lib/useListParams";
 import { invalidate, useResource } from "../../lib/useResource";
-import { amount } from "../uploads/uploadFormat";
+import { amount, fileDate } from "../uploads/uploadFormat";
 import ErrorBanner from "./ErrorBanner";
 import { periodRange, PERIODS, within } from "./period";
 import Reconciliation from "./Reconciliation";
@@ -155,11 +155,14 @@ export default function Dashboard() {
               )}
             </div>
           )}
-          {(entries || users || report) && (
+          {(entries || users || report || stockPath) && (
             <button
               type="button"
               className="btn btn-secondary btn-sm"
-              onClick={() => invalidate("dashboard")}
+              onClick={() => {
+                invalidate("dashboard");
+                invalidate("stock-view-dates");
+              }}
             >
               Refresh
             </button>
@@ -204,17 +207,18 @@ export default function Dashboard() {
         {stockPath && (
           <Stat
             icon={ChartIcon}
-            label="Latest stock count"
+            label="Latest stock entries"
             value={
               latestStock ?
-                `${latestStock.itemCount} ${latestStock.itemCount === 1 ? "item" : "items"}`
+                `${latestStock.itemCount} ${latestStock.itemCount === 1 ? "entry" : "entries"}`
               : stock.loading ?
                 undefined
               : "—"
             }
             hint={
-              latestStock ?
-                formatDate(latestStock.countDate)
+              latestStock ? fileDate(latestStock.countDate)
+              : stock.error ?
+                "Could not load stock entries"
               : "No stock added yet"
             }
             to={

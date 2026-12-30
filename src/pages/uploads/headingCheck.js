@@ -27,10 +27,7 @@ function headingRow(grid, headings) {
   });
 }
 
-/**
- * The problems with a sheet's top rows, or null if the headings match.
- * `others`: the other file types, to say which one a wrong file looks like.
- */
+/** A Stock Status file needs three headings, in any order. */
 function stockHeadingProblems(grid, type) {
   const names = [["item details", "item name"], ["parent group"], ["unit"]];
   const index = grid.slice(0, HEADING_SEARCH).findIndex((row) => {
@@ -47,6 +44,10 @@ function stockHeadingProblems(grid, type) {
   return null;
 }
 
+/**
+ * The problems with a sheet's top rows, or null if the headings match.
+ * `others`: the other file types, to say which one a wrong file looks like.
+ */
 function headingProblems(grid, type, others = []) {
   if (type.looseHeadings) return stockHeadingProblems(grid, type);
   const index = headingRow(grid, type.headings);

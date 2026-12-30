@@ -380,6 +380,6 @@ export async function fetchStockView(filters) {
   return unwrap(await send(withQuery("/Stock/view", filters)));
 }
 
-export async function voidStockCount(countId, reason) {
+export async function deleteStockEntry(countId, reason) {
   return postJson("/Stock/view/void", { CountId: countId, Reason: reason });
 }

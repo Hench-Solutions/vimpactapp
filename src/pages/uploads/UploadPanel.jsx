@@ -96,7 +96,7 @@ export default function UploadPanel({ types, onStarted }) {
         : !type.available ?
           `${type.label} files cannot be uploaded yet: ${type.note.toLowerCase()}.`
         : type.key === "stock" ?
-          "Choose or drop the Stock Status Excel file. This updates stock masters only; it does not save a count."
+          "Choose or drop the Stock Status Excel file. This updates stock masters only; it does not add stock entries."
         : `Choose or drop the ${type.label} Excel file (.xlsx up to 20 MB, or .xls up to 10 MB).`
         }
       </p>

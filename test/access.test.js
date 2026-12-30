@@ -13,4 +13,5 @@ test("stock entry and view become one page; entry wins", () => {
   expect(keys(["stock.view"])).toEqual(["stock.view"]);
   expect(keys(["dashboard"])).toEqual(["dashboard"]);
   expect(mergeStockPages([page("stock.view")])[0].path).toBe("/stock");
+  expect(mergeStockPages([page("stock.entry")])[0].title).toBe("Stock Entries");
 });

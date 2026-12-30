@@ -1,108 +1,414 @@
-/* The add section over the search bar: the shared toolbar, with a heading. */
-.table-toolbar.stock-add {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 130px auto;
-  gap: 12px;
-  padding-block: 14px;
+/* Stock Entries: the add panel leads, the filter bar sits quietly under it. */
+.table-page.stock-page {
+  gap: 16px;
 }
-.stock-add-head,
-.stock-add .page-banner,
-.stock-add .upl-hint {
-  grid-column: 1 / -1;
+
+/* ---------- Add Stock ---------- */
+.stock-add {
+  container-type: inline-size;
+  overflow: hidden;
+  background: var(--card);
+  border: 1px solid color-mix(in srgb, var(--brand-green) 35%, var(--line));
+  border-radius: var(--surface-radius);
+  box-shadow: var(--shadow);
 }
 .stock-add-head {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 12px;
+  align-items: center;
+  gap: 8px 10px;
+  padding: 10px 18px;
+  background: color-mix(in srgb, var(--brand-green) 8%, var(--card));
+  border-bottom: 1px solid var(--line);
 }
 .stock-add-head h2 {
   margin: 0;
   font-size: 16px;
 }
-.stock-add-head span {
+.stock-add-icon {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: var(--brand-green-dark);
+  color: #fff;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+}
+.stock-add-tally {
+  margin-left: auto;
   color: var(--ink-soft);
-  font-size: 13px;
+  font-size: 12.5px;
+  font-weight: 600;
 }
-/* On narrower screens the date and group share the first line. */
-.stock-add-group {
-  grid-column: span 2;
+.stock-add-body {
+  display: grid;
+  gap: 10px;
+  padding: 14px 18px 12px;
 }
-.stock-add .toolbar-field {
+.stock-add-fields {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr) minmax(0, 1.6fr) 170px auto;
+  align-items: end;
+  gap: 12px;
+  max-width: 1240px;
+}
+.stock-add-fields .toolbar-field {
   min-width: 0;
 }
-.stock-add .control {
+.stock-add-fields .control {
   width: 100%;
   min-width: 0;
 }
-.stock-add .control-select > span {
+.stock-add-fields .control-select > span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.stock-add .upl-hint {
+.stock-add-fields > .btn {
+  min-width: 120px;
+}
+.stock-add-qty {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-right: 7px;
+  cursor: text;
+}
+.stock-add-qty:focus-within {
+  border-color: var(--brand-green);
+  box-shadow: 0 0 0 3px var(--brand-green-soft);
+}
+.stock-add-qty:has([aria-invalid="true"]) {
+  border-color: var(--crit);
+}
+.stock-add-qty input {
+  flex: 1;
+  width: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.stock-add-qty b {
+  max-width: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: var(--paper-sunk);
+  color: var(--ink-soft);
+  font-size: 11.5px;
+  font-weight: 800;
+}
+/* One line under the fields for the hint, a problem or what was added. */
+.stock-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 22px;
   margin: 0;
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  font-weight: 500;
 }
-@media (min-width: 1200px) {
-  .table-toolbar.stock-add {
-    grid-template-columns:
-      140px minmax(150px, 1fr) minmax(200px, 2.5fr)
-      120px auto;
+.stock-status svg {
+  flex: none;
+}
+.stock-status.bad {
+  color: var(--crit);
+  font-weight: 700;
+}
+.stock-status.good {
+  color: var(--brand-green-dark);
+  font-weight: 700;
+}
+.stock-status small {
+  color: var(--ink-soft);
+  font-size: inherit;
+  font-weight: 500;
+}
+.stock-failed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+@container (max-width: 900px) {
+  .stock-add-fields {
+    grid-template-columns: 150px minmax(0, 1fr) 160px auto;
   }
-  .stock-add-group {
+  .stock-add-item {
+    grid-column: span 2;
+  }
+  .stock-add-fields > :nth-child(2) {
+    grid-column: 2 / -1;
+  }
+}
+@container (max-width: 520px) {
+  .stock-add-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .stock-add-fields > :nth-child(2) {
     grid-column: auto;
   }
-}
-@media (max-width: 600px) {
-  .table-toolbar.stock-add {
-    grid-template-columns: minmax(0, 1fr);
+  .stock-add-item {
+    grid-column: 1 / -1;
   }
-  .stock-add-group {
-    grid-column: auto;
+}
+@media (hover: none) {
+  .stock-status small {
+    display: none;
   }
 }
 
+/* ---------- Item picker ---------- */
 .stock-search-menu {
   /* As wide as the field, so it stays inside the page. */
-  width: 320px;
+  width: 360px;
   max-width: calc(100vw - 16px);
+  align-content: start;
 }
-
 .stock-search-menu .control {
   position: sticky;
   top: 0;
   z-index: 1;
   width: 100%;
+  margin-bottom: 4px;
 }
-
 .stock-search-menu .menu-item {
-  align-items: flex-start;
   white-space: normal;
-  padding-top: 8px;
-  padding-bottom: 8px;
+  padding-block: 7px;
 }
-
+.stock-search-menu .menu-item.next {
+  background: var(--brand-green-soft);
+}
 .stock-search-menu .menu-item span {
   min-width: 0;
 }
-
 .stock-search-menu .menu-item small {
   display: block;
   margin-top: 2px;
-  color: var(--ink-faint);
-  font-size: 12px;
-  font-weight: 600;
+  color: var(--ink-soft);
+  font-size: 11.5px;
+  font-weight: 500;
 }
-
+.stock-search-menu .menu-item em {
+  flex: none;
+  color: var(--ink-soft);
+  font-size: 11.5px;
+  font-style: normal;
+  font-weight: 700;
+}
 .stock-search-empty {
   margin: 8px 12px;
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* ---------- Filters ---------- */
+.stock-page .table-toolbar.stock-filters {
+  --control-height: 36px;
+  gap: 10px 12px;
+  padding: 10px 14px;
+  background: color-mix(in srgb, var(--card) 55%, transparent);
+  border: 1px solid var(--line);
+  box-shadow: none;
+}
+.stock-filters .toolbar-field {
+  gap: 4px;
+  font-size: 12px;
+}
+.stock-filters > .btn-primary {
+  background: var(--card);
+  border-color: var(--brand-green-dark);
+  color: var(--brand-green-dark);
+}
+.stock-filters > .btn-primary:not(:disabled):hover {
+  background: var(--brand-green-soft);
+  filter: none;
+}
+
+/* ---------- Count and downloads ---------- */
+.stock-page .table-tools {
+  min-height: var(--control-height-sm);
+  margin-bottom: 10px;
+}
+.stock-range {
+  padding-left: 10px;
+  border-left: 1px solid var(--table-head-line);
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-weight: 500;
+}
+.stock-page .report-files .btn {
+  min-height: var(--control-height-sm);
+  padding: 0 12px;
+  font-size: 12.5px;
+}
+
+/* ---------- Table ---------- */
+.data-table.stock-table th,
+.data-table.stock-table td {
+  padding: 11px 14px;
+  white-space: nowrap;
+}
+.data-table.stock-table th:first-child,
+.data-table.stock-table td:first-child {
+  width: 1%;
+  padding-left: 18px;
+}
+.data-table.stock-table th:last-child,
+.data-table.stock-table td:last-child {
+  padding-right: 18px;
+}
+.data-table.stock-table td.stock-index {
   color: var(--ink-faint);
+  font-variant-numeric: tabular-nums;
 }
-
-.stock-change.up {
-  color: var(--good);
+.data-table.stock-table .stock-item {
+  width: 30%;
+  min-width: 200px;
 }
-
-.stock-change.down {
+.data-table.stock-table td.stock-item {
+  font-weight: 700;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.data-table.stock-table td.stock-minor {
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+.data-table.stock-table .stock-act {
+  width: 1%;
+  text-align: center;
+}
+.stock-qty b {
+  font-size: 15px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.stock-qty small {
+  color: var(--ink-soft);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.btn.stock-delete {
+  min-height: 30px;
+  padding: 0 10px;
+  border-color: var(--line);
+  background: none;
+  color: var(--ink-soft);
+  font-weight: 600;
+}
+.btn.stock-delete:hover,
+.btn.stock-delete:focus-visible {
+  border-color: var(--crit);
+  background: var(--crit-soft);
   color: var(--crit);
+}
+.data-table tbody tr.stock-new,
+.mobile-card.stock-new {
+  background: color-mix(in srgb, var(--brand-green) 9%, var(--card));
+}
+.stock-table tr.stock-new td:first-child {
+  box-shadow: inset 3px 0 0 var(--brand-green-dark);
+}
+
+/* ---------- Phone cards ---------- */
+.mobile-card.stock-card {
+  gap: 10px;
+  padding: 14px;
+}
+.stock-card small {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 500;
+}
+.stock-card-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.stock-card .stock-qty b {
+  font-size: 20px;
+}
+.stock-card .stock-qty small {
+  display: inline;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.stock-card-foot .stock-delete {
+  min-height: var(--control-height-sm);
+  margin-left: auto;
+}
+
+@media (min-width: 1101px) and (max-width: 1280px) {
+  .data-table.stock-table th,
+  .data-table.stock-table td {
+    padding-inline: 7px;
+  }
+  .data-table.stock-table th:first-child,
+  .data-table.stock-table td:first-child {
+    padding-left: 12px;
+  }
+  .data-table.stock-table th:last-child,
+  .data-table.stock-table td:last-child {
+    padding-right: 12px;
+  }
+  .data-table.stock-table .stock-item {
+    min-width: 160px;
+  }
+  .data-table.stock-table td.stock-minor {
+    white-space: normal;
+  }
+}
+/* Beside the sidebar there is no room for the table: cards, two to a row. */
+@media (min-width: 861px) and (max-width: 1100px) {
+  .stock-page .table-desktop {
+    display: none;
+  }
+  .stock-page .mobile-card-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .stock-card-foot {
+    margin-top: auto;
+  }
+}
+
+@media (max-width: 860px) {
+  .stock-page .table-toolbar.stock-filters {
+    --control-height: 44px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .stock-filters .toolbar-field {
+    min-width: 0;
+  }
+  .stock-filters .toolbar-field:nth-child(-n + 2) {
+    grid-column: 1 / -1;
+  }
+  .stock-filters .control {
+    width: 100%;
+    min-width: 0;
+  }
+  .stock-add-head,
+  .stock-add-body {
+    padding-inline: 14px;
+  }
 }
