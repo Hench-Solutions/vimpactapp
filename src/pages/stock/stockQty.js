@@ -1,7 +1,11 @@
 export function quantityProblem(raw, allowsDecimals) {
-  if (raw === "" || raw == null) return "Enter the quantity.";
-  const n = Number(String(raw).replace(/,/g, ""));
-  if (!Number.isFinite(n) || n < 0) return "Quantity cannot be negative.";
+  const text = String(raw ?? "")
+    .trim()
+    .replace(/,/g, "");
+  if (!text) return "Enter the quantity.";
+  if (!/^-?\d+(\.\d+)?$/.test(text)) return "Enter the quantity as a number.";
+  const n = Number(text);
+  if (n < 0) return "Quantity cannot be negative.";
   if (!allowsDecimals && !Number.isInteger(n))
     return "This unit uses whole numbers only.";
   if (allowsDecimals) {

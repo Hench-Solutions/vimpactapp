@@ -356,24 +356,24 @@ const withQuery = (path, filters) => {
   return text ? `${path}?${text}` : path;
 };
 
-export async function fetchStockMasters(filters) {
-  return unwrap(await send(withQuery("/Stock/masters", filters)));
+export async function fetchStockMasters() {
+  return unwrap(await send("/Stock/masters"));
 }
 
 export async function saveStockMasters(fields) {
   return postJson("/Stock/masters", fields);
 }
 
-export async function fetchStockEntryOptions(filters) {
-  return unwrap(await send(withQuery("/Stock/entry/options", filters)));
+export async function fetchStockEntryOptions() {
+  return unwrap(await send("/Stock/entry/options"));
 }
 
-export async function submitStockCount(fields) {
-  return postJson("/Stock/entry", fields);
+export async function addStock(fields) {
+  return postJson("/Stock/entry", { ...fields, tz: timeZoneOffset() });
 }
 
-export async function fetchStockDates(filters) {
-  return unwrap(await send(withQuery("/Stock/view/dates", filters)));
+export async function fetchStockDates() {
+  return unwrap(await send("/Stock/view/dates"));
 }
 
 export async function fetchStockView(filters) {

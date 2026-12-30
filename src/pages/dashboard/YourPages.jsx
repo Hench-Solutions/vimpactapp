@@ -17,7 +17,7 @@ const PAGE_ICONS = {
   "users.list": UsersIcon,
   "users.roles": ShieldIcon,
   "dispatch.labels": TagIcon,
-  "stock.entry": TagIcon,
+  "stock.entry": ChartIcon,
   "stock.view": ChartIcon,
   "stock.masters": TagIcon,
   "data.uploads": UploadIcon,

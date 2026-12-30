@@ -29,3 +29,31 @@ export const isDirectLink = ({ section, pages }) =>
 /** "Gate Pass · All Entries", or just the title when it repeats the section. */
 export const pageLabel = (page) =>
   page.title === page.section ? page.title : `${page.section} · ${page.title}`;
+
+const isStockPage = (page) =>
+  page.key === "stock.entry" || page.key === "stock.view";
+
+/**
+ * stock.entry and stock.view open one page. It keeps the stock.entry key when
+ * the user has it, which is what allows adding stock.
+ */
+export function mergeStockPages(pages) {
+  const kept =
+    pages.find((page) => page.key === "stock.entry") ?? pages.find(isStockPage);
+  if (!kept) return pages;
+  const first = pages.find(isStockPage);
+  return pages.flatMap((page) =>
+    page === first ?
+      {
+        ...kept,
+        title: "Stock Count",
+        path: "/stock",
+        description:
+          kept.key === "stock.entry" ?
+            "Add and look up stock counts"
+          : "Look up stock counts",
+      }
+    : isStockPage(page) ? []
+    : page,
+  );
+}

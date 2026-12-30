@@ -15,10 +15,11 @@ const itemsIn = (panel) => [
 /** Type to filter items by name or SKU, then pick one. */
 export default function ItemSearch({
   items,
+  counted,
   value,
   onChange,
   disabled,
-  placeholder = "Search item",
+  placeholder,
 }) {
   const pop = useAnchoredPopover();
   const [term, setTerm] = useState("");
@@ -40,10 +41,10 @@ export default function ItemSearch({
   }, [pop.open, pop.panelRef]);
 
   function choose(item) {
-    onChange(item.itemId);
     setTerm("");
     pop.close();
     pop.focusTrigger();
+    onChange(item.itemId);
   }
 
   function onPanelKey(event) {
@@ -52,9 +53,9 @@ export default function ItemSearch({
       if (event.key === "ArrowDown") {
         event.preventDefault();
         options[0]?.focus();
-      } else if (event.key === "Enter" && shown[0]) {
-        event.preventDefault();
-        choose(shown[0]);
+      } else if (event.key === "Enter") {
+        event.preventDefault(); // must not submit the form around it
+        if (shown[0]) choose(shown[0]);
       }
       return;
     }
@@ -63,7 +64,7 @@ export default function ItemSearch({
   }
 
   return (
-    <div className="stock-search">
+    <>
       <button
         {...pop.triggerProps}
         className="control control-select"
@@ -111,7 +112,10 @@ export default function ItemSearch({
             <span>
               {item.itemName}
               {item.skuCode ? ` · ${item.skuCode}` : ""}
-              <small>{item.groupName}</small>
+              <small>
+                {item.groupName}
+                {counted.has(item.itemId) && " · Already added"}
+              </small>
             </span>
           </button>
         ))}
@@ -121,6 +125,6 @@ export default function ItemSearch({
           </p>
         )}
       </div>
-    </div>
+    </>
   );
 }

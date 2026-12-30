@@ -107,10 +107,10 @@ export default function Dashboard() {
   const entries = pathOf("gatepass.entries");
   const users = pathOf("users.list");
   const report = pathOf("reports.mis");
-  const stockView = pathOf("stock.view");
+  const stockPath = pathOf("stock.entry") ?? pathOf("stock.view");
   const stock = useResource(
-    stockView ? "stock-view-dates:" : "stock-view-dates:skip",
-    () => (stockView ? fetchStockDates() : Promise.resolve({ dates: [] })),
+    stockPath ? "stock-view-dates" : "stock-view-dates:skip",
+    () => (stockPath ? fetchStockDates() : Promise.resolve({ dates: [] })),
   );
   const latestStock = stock.data?.dates?.[0];
   const failed = figures.error && !figures.data;
@@ -201,7 +201,7 @@ export default function Dashboard() {
             to={users}
           />
         )}
-        {stockView && (
+        {stockPath && (
           <Stat
             icon={ChartIcon}
             label="Latest stock count"
@@ -215,9 +215,13 @@ export default function Dashboard() {
             hint={
               latestStock ?
                 formatDate(latestStock.countDate)
-              : "No count submitted yet"
+              : "No stock added yet"
             }
-            to={stockView}
+            to={
+              latestStock ?
+                `${stockPath}?${new URLSearchParams({ from: latestStock.countDate, to: latestStock.countDate })}`
+              : stockPath
+            }
           />
         )}
       </div>

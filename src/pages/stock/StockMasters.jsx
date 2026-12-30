@@ -1,818 +1,643 @@
 import { useState } from "react";
 
+import { useNavigate } from "react-router-dom";
+
 import { ListSkeleton } from "../../components/LoadingState";
+import ActionMenu from "../../components/ui/ActionMenu";
 import Pagination from "../../components/ui/Pagination";
 import Select from "../../components/ui/Select";
+import { Headings } from "../../components/ui/SortHeading";
 import TableTools from "../../components/ui/TableTools";
 import { fetchStockMasters, saveStockMasters } from "../../lib/api";
 import { paginate, skeletonRows } from "../../lib/paginate";
+import { ResetContext } from "../../lib/resetPage";
+import { useListParams } from "../../lib/useListParams";
 import { invalidate, useResource } from "../../lib/useResource";
+import ReportForm from "../reports/ReportForm";
+import { sortRows } from "../reports/reportRows";
+import { useReportFilters } from "../reports/useReportFilters";
 
-import "./stock.css";
+import "../uploads/uploads.css";
 
-const TABS = [
-  ["groups", "Parent groups"],
-  ["items", "Items"],
-  ["units", "Units"],
+const STATUS_FILTERS = ["all", "active", "inactive"];
+const FILTERS = ["search", "status", "only"];
+const YES_NO = [
+  { value: "yes", label: "Yes" },
+  { value: "no", label: "No" },
+];
+const QUANTITY_KINDS = [
+  { value: "no", label: "Whole numbers only" },
+  { value: "yes", label: "Up to 3 decimals" },
+];
+const yesNo = (flag) => (flag ? "yes" : "no");
+const labelOf = (options, flag) =>
+  options.find((o) => o.value === yesNo(flag)).label;
+const statusOf = (row) => (row.isActive ? "Active" : "Inactive");
+const groupOptions = (groups) =>
+  groups.map((g) => ({ value: String(g.groupId), label: g.groupName }));
+
+/** Each master: its columns, its own filter, and the fields of its form. */
+const MASTERS = [
+  {
+    key: "items",
+    label: "Items",
+    noun: "item",
+    title: "Item",
+    id: "ItemId",
+    idOf: (r) => r.itemId,
+    nameOf: (r) => r.itemName,
+    sub: "Use the same spelling as in BUSY.",
+    placeholder: "Item name, SKU code, group or unit",
+    searched: ["itemName", "skuCode", "groupName", "unitCode"],
+    empty:
+      "No items yet. Upload the Stock Status file from Data Uploads, or add an item.",
+    columns: [
+      ["Item Name", (r) => r.itemName],
+      ["SKU Code", (r) => r.skuCode],
+      ["Parent Group", (r) => r.groupName],
+      ["Unit", (r) => r.unitCode],
+    ],
+    filter: {
+      label: "Parent group",
+      all: "All groups",
+      options: (data) => groupOptions(data.groups),
+      of: (r) => String(r.groupId),
+    },
+    fields: [
+      { name: "ItemName", label: "Item name", from: "itemName" },
+      {
+        name: "GroupId",
+        label: "Parent group",
+        from: "groupId",
+        options: (data, value) =>
+          groupOptions(
+            data.groups.filter(
+              (g) => g.isActive || String(g.groupId) === value,
+            ),
+          ),
+      },
+      {
+        name: "SkuCode",
+        label: "SKU code",
+        from: "skuCode",
+        placeholder: "Optional",
+      },
+      {
+        name: "UnitId",
+        label: "Unit",
+        from: "unitId",
+        options: (data, value) =>
+          data.units
+            .filter((u) => u.isActive || String(u.unitId) === value)
+            .map((u) => ({ value: String(u.unitId), label: u.unitCode })),
+      },
+    ],
+    off: "Stock can no longer be added for this item. Its earlier counts are kept.",
+  },
+  {
+    key: "groups",
+    label: "Parent Groups",
+    noun: "group",
+    title: "Group",
+    id: "GroupId",
+    idOf: (r) => r.groupId,
+    nameOf: (r) => r.groupName,
+    sub: "Items are listed under their parent group.",
+    placeholder: "Group name",
+    searched: ["groupName"],
+    empty: "No parent groups yet.",
+    columns: [
+      ["Group Name", (r) => r.groupName],
+      ["In Stock Count", (r) => labelOf(YES_NO, r.showInStockEntry)],
+      ["Items", (r) => r.itemCount],
+    ],
+    filter: {
+      label: "In stock count",
+      all: "All",
+      options: () => YES_NO,
+      of: (r) => yesNo(r.showInStockEntry),
+    },
+    fields: [
+      {
+        name: "GroupName",
+        label: "Group name",
+        from: "groupName",
+        placeholder: "e.g. SEMI FINISHED",
+      },
+      {
+        name: "ShowInStockEntry",
+        label: "Show in stock count",
+        from: "showInStockEntry",
+        options: () => YES_NO,
+        flag: "yes",
+      },
+    ],
+    off: "New items can no longer be put in this group.",
+  },
+  {
+    key: "units",
+    label: "Units",
+    noun: "unit",
+    title: "Unit",
+    id: "UnitId",
+    idOf: (r) => r.unitId,
+    nameOf: (r) => r.unitCode,
+    sub: "Keep unit codes short, like KG or PCS.",
+    note: "Kgs. and KG from BUSY both become KG, and Gms. and G both become G.",
+    placeholder: "Unit code or name",
+    searched: ["unitCode", "unitName"],
+    empty: "No units yet.",
+    columns: [
+      ["Code", (r) => r.unitCode],
+      ["Name", (r) => r.unitName],
+      ["Quantity Typed As", (r) => labelOf(QUANTITY_KINDS, r.allowsDecimals)],
+      ["Items", (r) => r.itemCount],
+    ],
+    filter: {
+      label: "Quantity typed as",
+      all: "All",
+      options: () => QUANTITY_KINDS,
+      of: (r) => yesNo(r.allowsDecimals),
+    },
+    fields: [
+      {
+        name: "UnitCode",
+        label: "Unit code",
+        from: "unitCode",
+        placeholder: "e.g. BOX",
+        fixed: true,
+      },
+      {
+        name: "UnitName",
+        label: "Unit name",
+        from: "unitName",
+        placeholder: "e.g. Box",
+      },
+      {
+        name: "AllowsDecimals",
+        label: "Quantity typed as",
+        from: "allowsDecimals",
+        options: () => QUANTITY_KINDS,
+        flag: "no",
+      },
+    ],
+    off: "New items can no longer use this unit.",
+  },
 ];
 
-export default function StockMasters() {
-  const [tab, setTab] = useState("groups");
-  const [search, setSearch] = useState("");
-  const [groupId, setGroupId] = useState("");
-  const [inactive, setInactive] = useState(false);
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(50);
-  const key = `stock-masters:${search}:${groupId}:${inactive ? 1 : 0}`;
-  const masters = useResource(key, () =>
-    fetchStockMasters({
-      search,
-      groupId,
-      inactive: inactive ? 1 : "",
-    }),
+function StatusBadge({ active }) {
+  return (
+    <span className={`user-status ${active ? "active" : "inactive"}`}>
+      {active ? "Active" : "Inactive"}
+    </span>
   );
-  const data = masters.data;
-  const items = data?.items ?? [];
-  const shown = paginate(items, page, pageSize);
+}
 
-  async function refresh() {
-    invalidate("stock-masters:");
-    await masters.reload();
+export default function StockMasters() {
+  const { get, update } = useListParams();
+  const navigate = useNavigate();
+  const [round, setRound] = useState(0);
+  const master = MASTERS.find((m) => m.key === get("show")) ?? MASTERS[0];
+
+  // Reset clears the filters but stays on the same master.
+  function reset() {
+    invalidate("");
+    navigate(`?show=${master.key}`, { replace: true });
+    setRound((n) => n + 1);
   }
+
+  return (
+    <ResetContext.Provider value={reset}>
+      <MasterList
+        key={`${master.key}:${round}`}
+        master={master}
+        onShow={(show) =>
+          update({ show, search: "", status: "", only: "", sort: "", dir: "" })
+        }
+      />
+    </ResetContext.Provider>
+  );
+}
+
+function MasterList({ master, onShow }) {
+  const masters = useResource("stock-masters", fetchStockMasters);
+  const { data, error, loading, refreshing, reload } = masters;
+  const rows = data?.[master.key] ?? [];
+  const [editing, setEditing] = useState(undefined); // undefined = closed, null = add
+  const [toggling, setToggling] = useState(null);
+  const form = useReportFilters(FILTERS, { atOnce: true });
+  const { page, pageSize, update, sort, sortBy, draft, setDraft } = form;
+  const { search, only } = form.asked;
+  const status =
+    STATUS_FILTERS.includes(form.asked.status) ? form.asked.status : "all";
+
+  const columns = [...master.columns, ["Status", statusOf]];
+  const headings = ["#", ...columns.map(([h]) => h), "Action"];
+  const sortKeys = Object.fromEntries(columns.map(([h]) => [h, h]));
+  const active = rows.filter((r) => r.isActive).length;
+  const counts = {
+    all: rows.length,
+    active,
+    inactive: rows.length - active,
+  };
+
+  const term = search.trim().toLowerCase();
+  const filtered = rows.filter(
+    (r) =>
+      (status === "all" || r.isActive === (status === "active")) &&
+      (!only || master.filter.of(r) === only) &&
+      (!term ||
+        master.searched.some((k) => r[k]?.toLowerCase().includes(term))),
+  );
+  const sorter = columns.find(([h]) => h === sort.name);
+  const sorted = sorter ? sortRows(filtered, sorter[1], sort.down) : filtered;
+  const shown = paginate(sorted, page, pageSize);
+  const emptyText =
+    rows.length === 0 ?
+      master.empty
+    : `No ${master.noun}s match these filters.`;
+  const cell = ([, value], row) => value(row) ?? "—";
+
+  function afterChange() {
+    setEditing(undefined);
+    setToggling(null);
+    invalidate("stock-masters");
+    invalidate("stock-entry");
+    invalidate("stock-view");
+  }
+
+  const actions = (row) => (
+    <div className="row-actions">
+      <button
+        type="button"
+        className="btn btn-secondary btn-sm"
+        onClick={() => setEditing(row)}
+        aria-label={`Edit ${master.nameOf(row)}`}
+      >
+        Edit
+      </button>
+      <ActionMenu
+        label={`More actions for ${master.nameOf(row)}`}
+        items={[
+          {
+            label: row.isActive ? "Deactivate" : "Activate",
+            danger: row.isActive,
+            onSelect: () => setToggling(row),
+          },
+        ]}
+      />
+    </div>
+  );
 
   return (
     <div className="table-page">
-      <div className="stock-tabs" role="tablist">
-        {TABS.map(([id, label]) => (
+      <div className="rv-shows" role="group" aria-label="Master to show">
+        {MASTERS.map((m) => (
           <button
-            key={id}
+            key={m.key}
             type="button"
-            role="tab"
-            aria-selected={tab === id}
-            onClick={() => setTab(id)}
+            aria-pressed={m === master}
+            onClick={() => onShow(m.key)}
           >
-            {label}
+            {m.label}{" "}
+            {data && <b>{data[m.key].length.toLocaleString("en-IN")}</b>}
           </button>
         ))}
       </div>
-      {masters.error && (
-        <p className="page-banner page-banner-error" role="alert">
-          {masters.error}
-        </p>
-      )}
-      {masters.loading && (
-        <ListSkeleton
-          headings={["#", "Name", "Status"]}
-          cardLabels={["Name"]}
-          rows={skeletonRows(8)}
-        />
-      )}
-      {data && tab === "groups" && (
-        <GroupsTab groups={data.groups} onSaved={refresh} />
-      )}
-      {data && tab === "units" && (
-        <UnitsTab units={data.units} onSaved={refresh} />
-      )}
-      {data && tab === "items" && (
-        <ItemsTab
-          data={data}
-          items={shown}
-          total={items.length}
-          page={shown.page}
-          search={search}
-          groupId={groupId}
-          inactive={inactive}
-          pageSize={pageSize}
-          onSearch={(value) => {
-            setSearch(value);
-            setPage(1);
-          }}
-          onGroup={(value) => {
-            setGroupId(value);
-            setPage(1);
-          }}
-          onInactive={(value) => {
-            setInactive(value);
-            setPage(1);
-          }}
-          onPage={setPage}
-          onPageSize={(value) => {
-            setPageSize(Number(value));
-            setPage(1);
-          }}
-          onSaved={refresh}
-        />
-      )}
-    </div>
-  );
-}
 
-function GroupsTab({ groups, onSaved }) {
-  const [name, setName] = useState("");
-  const [show, setShow] = useState(true);
-  const [error, setError] = useState("");
-  const [edit, setEdit] = useState(null);
-
-  async function add(e) {
-    e.preventDefault();
-    setError("");
-    try {
-      await saveStockMasters({
-        Mode: "AddGroup",
-        GroupName: name,
-        ShowInStockEntry: show,
-      });
-      setName("");
-      await onSaved();
-    } catch (err) {
-      setError(err.message);
-    }
-  }
-
-  return (
-    <>
-      <form className="stock-add stock-panel" onSubmit={add}>
-        <label className="toolbar-field">
-          <span>Group name</span>
-          <input
-            className="control"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="e.g. SEMI FINISHED"
-          />
-        </label>
-        <label className="stock-check">
-          <input
-            type="checkbox"
-            checked={show}
-            onChange={(e) => setShow(e.target.checked)}
-          />
-          Show in stock entry
-        </label>
-        <button className="btn btn-primary" type="submit">
-          + Add
-        </button>
-      </form>
-      {error && (
-        <p className="page-banner page-banner-error" role="alert">
-          {error}
-        </p>
-      )}
-      <TableTools count={groups.length} noun="group" />
-      <div className="table-wrap table-desktop table-scroll">
-        <table className="data-table table-auto">
-          <thead>
-            <tr>
-              <th>Group name</th>
-              <th>In stock entry</th>
-              <th>Items</th>
-              <th>Status</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {groups.map((g) => (
-              <tr key={g.groupId} className={g.isActive ? "" : "row-inactive"}>
-                <td>{g.groupName}</td>
-                <td>{g.showInStockEntry ? "Yes" : "No"}</td>
-                <td>{g.itemCount}</td>
-                <td>{g.isActive ? "Active" : "Inactive"}</td>
-                <td>
-                  <button
-                    type="button"
-                    className="btn btn-link"
-                    onClick={() => setEdit(g)}
-                  >
-                    Edit
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <div className="mobile-card-list">
-        {groups.map((g, i) => (
-          <article
-            key={g.groupId}
-            className={`mobile-card ${g.isActive ? "" : "row-inactive"}`}
-          >
-            <div className="mobile-card-top">
-              <span className="mobile-card-index">#{i + 1}</span>
-              <strong className="mobile-card-id">{g.groupName}</strong>
-            </div>
-            <dl className="mobile-card-meta">
-              <div>
-                <dt>In stock entry</dt>
-                <dd>{g.showInStockEntry ? "Yes" : "No"}</dd>
-              </div>
-              <div>
-                <dt>Items</dt>
-                <dd>{g.itemCount}</dd>
-              </div>
-              <div>
-                <dt>Status</dt>
-                <dd>{g.isActive ? "Active" : "Inactive"}</dd>
-              </div>
-            </dl>
-            <button
-              type="button"
-              className="btn btn-link"
-              onClick={() => setEdit(g)}
-            >
-              Edit
-            </button>
-          </article>
-        ))}
-      </div>
-      {edit && (
-        <GroupModal
-          group={edit}
-          onCancel={() => setEdit(null)}
-          onSaved={async () => {
-            setEdit(null);
-            await onSaved();
-          }}
-        />
-      )}
-    </>
-  );
-}
-
-function GroupModal({ group, onCancel, onSaved }) {
-  const [form, setForm] = useState({
-    GroupName: group.groupName,
-    ShowInStockEntry: group.showInStockEntry,
-    IsActive: group.isActive,
-  });
-  const [error, setError] = useState("");
-  async function save(e) {
-    e.preventDefault();
-    try {
-      await saveStockMasters({
-        Mode: "UpdateGroup",
-        GroupId: group.groupId,
-        ...form,
-      });
-      await onSaved();
-    } catch (err) {
-      setError(err.message);
-    }
-  }
-  return (
-    <div className="tag-modal-overlay" onClick={onCancel}>
-      <form
-        className="tag-modal"
-        onClick={(e) => e.stopPropagation()}
-        onSubmit={save}
+      <ReportForm
+        filters={form}
+        placeholder={master.placeholder}
+        busy={refreshing}
+        onGenerate={() => form.submit((_, same) => same && reload())}
       >
-        <h3>Edit group</h3>
-        <label className="login-field">
-          <span>Group name</span>
-          <input
-            value={form.GroupName}
-            onChange={(e) => setForm({ ...form, GroupName: e.target.value })}
-          />
-        </label>
-        <label className="stock-check">
-          <input
-            type="checkbox"
-            checked={form.ShowInStockEntry}
-            onChange={(e) =>
-              setForm({ ...form, ShowInStockEntry: e.target.checked })
-            }
-          />
-          Show in stock entry
-        </label>
-        <label className="stock-check">
-          <input
-            type="checkbox"
-            checked={form.IsActive}
-            onChange={(e) => setForm({ ...form, IsActive: e.target.checked })}
-          />
-          Active
-        </label>
-        {error && <p className="page-banner page-banner-error">{error}</p>}
-        <div className="tag-modal-actions">
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={onCancel}
-          >
-            Cancel
-          </button>
-          <button className="btn btn-primary">Save</button>
-        </div>
-      </form>
-    </div>
-  );
-}
-
-function UnitsTab({ units, onSaved }) {
-  const [code, setCode] = useState("");
-  const [name, setName] = useState("");
-  const [decimals, setDecimals] = useState(false);
-  const [error, setError] = useState("");
-  const [edit, setEdit] = useState(null);
-
-  async function add(e) {
-    e.preventDefault();
-    setError("");
-    try {
-      await saveStockMasters({
-        Mode: "AddUnit",
-        UnitCode: code,
-        UnitName: name,
-        AllowsDecimals: decimals,
-      });
-      setCode("");
-      setName("");
-      await onSaved();
-    } catch (err) {
-      setError(err.message);
-    }
-  }
-
-  return (
-    <>
-      <form className="stock-add stock-panel" onSubmit={add}>
-        <label className="toolbar-field">
-          <span>Unit code</span>
-          <input
-            className="control"
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-            placeholder="e.g. BOX"
-          />
-        </label>
-        <label className="toolbar-field">
-          <span>Unit name</span>
-          <input
-            className="control"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="e.g. Box"
-          />
-        </label>
-        <label className="stock-check">
-          <input
-            type="checkbox"
-            checked={decimals}
-            onChange={(e) => setDecimals(e.target.checked)}
-          />
-          Allows decimals
-        </label>
-        <button className="btn btn-primary" type="submit">
-          + Add
-        </button>
-      </form>
-      {error && (
-        <p className="page-banner page-banner-error" role="alert">
-          {error}
-        </p>
-      )}
-      <TableTools count={units.length} noun="unit" />
-      <div className="table-wrap table-desktop table-scroll">
-        <table className="data-table table-auto">
-          <thead>
-            <tr>
-              <th>Code</th>
-              <th>Name</th>
-              <th>Quantity typed as</th>
-              <th>Items</th>
-              <th>Status</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {units.map((u) => (
-              <tr key={u.unitId} className={u.isActive ? "" : "row-inactive"}>
-                <td>{u.unitCode}</td>
-                <td>{u.unitName}</td>
-                <td>
-                  {u.allowsDecimals ? "Up to 3 decimals" : "Whole numbers only"}
-                </td>
-                <td>{u.itemCount}</td>
-                <td>{u.isActive ? "Active" : "Inactive"}</td>
-                <td>
-                  <button
-                    type="button"
-                    className="btn btn-link"
-                    onClick={() => setEdit(u)}
-                  >
-                    Edit
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <div className="mobile-card-list">
-        {units.map((u, i) => (
-          <article
-            key={u.unitId}
-            className={`mobile-card ${u.isActive ? "" : "row-inactive"}`}
-          >
-            <div className="mobile-card-top">
-              <span className="mobile-card-index">#{i + 1}</span>
-              <strong className="mobile-card-id">
-                {u.unitCode} · {u.unitName}
-              </strong>
-            </div>
-            <dl className="mobile-card-meta">
-              <div>
-                <dt>Quantity typed as</dt>
-                <dd>
-                  {u.allowsDecimals ? "Up to 3 decimals" : "Whole numbers only"}
-                </dd>
-              </div>
-              <div>
-                <dt>Items</dt>
-                <dd>{u.itemCount}</dd>
-              </div>
-              <div>
-                <dt>Status</dt>
-                <dd>{u.isActive ? "Active" : "Inactive"}</dd>
-              </div>
-            </dl>
-            <button
-              type="button"
-              className="btn btn-link"
-              onClick={() => setEdit(u)}
-            >
-              Edit
-            </button>
-          </article>
-        ))}
-      </div>
-      <p className="stock-panel">
-        Units are kept short on purpose. Kgs. and KG from BUSY both become KG,
-        and Gms. and G both become G.
-      </p>
-      {edit && (
-        <UnitModal
-          unit={edit}
-          onCancel={() => setEdit(null)}
-          onSaved={async () => {
-            setEdit(null);
-            await onSaved();
-          }}
-        />
-      )}
-    </>
-  );
-}
-
-function UnitModal({ unit, onCancel, onSaved }) {
-  const [form, setForm] = useState({
-    UnitName: unit.unitName,
-    AllowsDecimals: unit.allowsDecimals,
-    IsActive: unit.isActive,
-  });
-  const [error, setError] = useState("");
-  async function save(e) {
-    e.preventDefault();
-    try {
-      await saveStockMasters({
-        Mode: "UpdateUnit",
-        UnitId: unit.unitId,
-        ...form,
-      });
-      await onSaved();
-    } catch (err) {
-      setError(err.message);
-    }
-  }
-  return (
-    <div className="tag-modal-overlay" onClick={onCancel}>
-      <form
-        className="tag-modal"
-        onClick={(e) => e.stopPropagation()}
-        onSubmit={save}
-      >
-        <h3>Edit {unit.unitCode}</h3>
-        <label className="login-field">
-          <span>Unit name</span>
-          <input
-            value={form.UnitName}
-            onChange={(e) => setForm({ ...form, UnitName: e.target.value })}
-          />
-        </label>
-        <label className="stock-check">
-          <input
-            type="checkbox"
-            checked={form.AllowsDecimals}
-            onChange={(e) =>
-              setForm({ ...form, AllowsDecimals: e.target.checked })
-            }
-          />
-          Allows decimals
-        </label>
-        <label className="stock-check">
-          <input
-            type="checkbox"
-            checked={form.IsActive}
-            onChange={(e) => setForm({ ...form, IsActive: e.target.checked })}
-          />
-          Active
-        </label>
-        {error && <p className="page-banner page-banner-error">{error}</p>}
-        <div className="tag-modal-actions">
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={onCancel}
-          >
-            Cancel
-          </button>
-          <button className="btn btn-primary">Save</button>
-        </div>
-      </form>
-    </div>
-  );
-}
-
-function ItemsTab({
-  data,
-  items,
-  total,
-  page,
-  search,
-  groupId,
-  inactive,
-  pageSize,
-  onSearch,
-  onGroup,
-  onInactive,
-  onPage,
-  onPageSize,
-  onSaved,
-}) {
-  const [edit, setEdit] = useState(undefined);
-  return (
-    <>
-      <div className="stock-add stock-panel">
-        <label className="toolbar-field">
-          <span>Search item</span>
-          <input
-            className="control"
-            value={search}
-            onChange={(e) => onSearch(e.target.value)}
-            placeholder="Type part of a name"
-          />
-        </label>
         <div className="toolbar-field">
-          <span>Show group</span>
+          <span>{master.filter.label}</span>
           <Select
-            label="Show group"
-            value={groupId}
-            placeholder="All groups"
+            label={master.filter.label}
+            value={draft.only}
             options={[
-              { value: "", label: "All groups" },
-              ...data.groups.map((g) => ({
-                value: String(g.groupId),
-                label: g.groupName,
-              })),
+              { value: "", label: master.filter.all },
+              ...(data ? master.filter.options(data) : []),
             ]}
-            onChange={onGroup}
+            onChange={(next) => setDraft({ ...draft, only: next })}
           />
         </div>
-        <label className="stock-check">
-          <input
-            type="checkbox"
-            checked={inactive}
-            onChange={(e) => onInactive(e.target.checked)}
+        <div className="toolbar-field">
+          <span>Status</span>
+          <Select
+            label="Status"
+            value={draft.status || "all"}
+            options={STATUS_FILTERS.map((value) => ({
+              value,
+              label:
+                value[0].toUpperCase() +
+                value.slice(1) +
+                (data ? ` (${counts[value]})` : ""),
+            }))}
+            onChange={(next) =>
+              setDraft({ ...draft, status: next === "all" ? "" : next })
+            }
           />
-          Show inactive
-        </label>
-      </div>
-      <TableTools count={total} noun="item">
-        <button
-          type="button"
-          className="btn btn-primary"
-          onClick={() => setEdit(null)}
-        >
-          + Add item
-        </button>
-      </TableTools>
-      <div className="table-wrap table-desktop table-scroll">
-        <table className="data-table table-auto">
-          <thead>
-            <tr>
-              <th>Item name</th>
-              <th>Parent group</th>
-              <th>Unit</th>
-              <th>Pcs/case</th>
-              <th>Status</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {items.rows.length === 0 && (
-              <tr>
-                <td colSpan={6} className="table-empty">
-                  No items yet. Upload the Stock Status file from Data Uploads,
-                  or add an item.
-                </td>
-              </tr>
-            )}
-            {items.rows.map((item) => (
-              <tr
-                key={item.itemId}
-                className={item.isActive ? "" : "row-inactive"}
-              >
-                <td>
-                  {item.itemName}
-                  {item.skuCode ? ` · ${item.skuCode}` : ""}
-                </td>
-                <td>{item.groupName}</td>
-                <td>{item.unitCode}</td>
-                <td>{item.pcsPerCase ?? "—"}</td>
-                <td>{item.isActive ? "Active" : "Inactive"}</td>
-                <td>
-                  <button
-                    type="button"
-                    className="btn btn-link"
-                    onClick={() => setEdit(item)}
+        </div>
+      </ReportForm>
+
+      {error && (
+        <p className="page-banner page-banner-error" role="alert">
+          {error}
+        </p>
+      )}
+
+      {loading && (
+        <ListSkeleton
+          headings={headings}
+          cardLabels={master.columns.slice(1).map(([h]) => h)}
+          rows={skeletonRows(pageSize)}
+        />
+      )}
+
+      {data && (
+        <div>
+          <TableTools
+            count={filtered.length}
+            noun={master.noun}
+            note={master.note}
+          >
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => setEditing(null)}
+            >
+              + Add {master.title}
+            </button>
+          </TableTools>
+          <div className="table-wrap table-desktop table-scroll">
+            <table className="data-table table-auto">
+              <thead>
+                <tr>
+                  <Headings
+                    headings={headings}
+                    keys={sortKeys}
+                    sort={sort}
+                    onSort={sortBy}
+                  />
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.length === 0 && (
+                  <tr>
+                    <td colSpan={headings.length} className="table-empty">
+                      {emptyText}
+                    </td>
+                  </tr>
+                )}
+                {shown.rows.map((row, i) => (
+                  <tr
+                    key={master.idOf(row)}
+                    className={row.isActive ? "" : "row-inactive"}
                   >
-                    Edit
-                  </button>
-                </td>
-              </tr>
+                    <td>{shown.start + i + 1}</td>
+                    {master.columns.map((column) => (
+                      <td key={column[0]}>{cell(column, row)}</td>
+                    ))}
+                    <td>
+                      <StatusBadge active={row.isActive} />
+                    </td>
+                    <td>{actions(row)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="mobile-card-list">
+            {filtered.length === 0 && (
+              <p className="table-empty">{emptyText}</p>
+            )}
+            {shown.rows.map((row, i) => (
+              <article
+                key={master.idOf(row)}
+                className={`mobile-card ${row.isActive ? "" : "row-inactive"}`}
+              >
+                <div className="mobile-card-top">
+                  <span className="mobile-card-index">
+                    #{shown.start + i + 1}
+                  </span>
+                  <strong className="mobile-card-id">
+                    {master.nameOf(row)}
+                  </strong>
+                  <StatusBadge active={row.isActive} />
+                </div>
+                <dl className="mobile-card-meta">
+                  {master.columns.slice(1).map((column) => (
+                    <div key={column[0]}>
+                      <dt>{column[0]}</dt>
+                      <dd>{cell(column, row)}</dd>
+                    </div>
+                  ))}
+                </dl>
+                {actions(row)}
+              </article>
             ))}
-          </tbody>
-        </table>
+          </div>
+
+          <Pagination
+            page={shown.page}
+            pageSize={pageSize}
+            total={filtered.length}
+            onPage={(next) => update({ page: next })}
+            onPageSize={(size) => update({ size })}
+          />
+        </div>
+      )}
+
+      {editing !== undefined && (
+        <MasterFormModal
+          master={master}
+          initial={editing}
+          data={data}
+          onCancel={() => setEditing(undefined)}
+          onSaved={afterChange}
+        />
+      )}
+      {toggling && (
+        <StatusConfirmModal
+          master={master}
+          row={toggling}
+          onCancel={() => setToggling(null)}
+          onDone={afterChange}
+        />
+      )}
+    </div>
+  );
+}
+
+function MasterFormModal({ master, initial, data, onCancel, onSaved }) {
+  const [form, setForm] = useState(() =>
+    Object.fromEntries(
+      master.fields.map((f) => [
+        f.name,
+        f.flag ?
+          initial ? yesNo(initial[f.from])
+          : f.flag
+        : String(initial?.[f.from] ?? ""),
+      ]),
+    ),
+  );
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const set = (name, value) => setForm((prev) => ({ ...prev, [name]: value }));
+
+  async function save(e) {
+    e.preventDefault();
+    if (saving) return;
+    setError("");
+    const missing = master.fields.find((f) => f.options && !form[f.name]);
+    if (missing) return setError(`Choose a ${missing.label.toLowerCase()}.`);
+    setSaving(true);
+    try {
+      await saveStockMasters({
+        Mode: `${initial ? "Update" : "Add"}${master.title}`,
+        ...(initial && { [master.id]: master.idOf(initial) }),
+        ...Object.fromEntries(
+          master.fields.map((f) => [
+            f.name,
+            f.flag ? form[f.name] === "yes" : form[f.name],
+          ]),
+        ),
+      });
+      onSaved();
+    } catch (err) {
+      setError(err.message);
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="tag-modal-overlay" onClick={saving ? undefined : onCancel}>
+      <div
+        className="tag-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="master-form"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <h3 id="master-form">
+          {initial ? "Edit" : "Add"} {master.title}
+        </h3>
+        <p className="tag-modal-sub">{master.sub}</p>
+        <form onSubmit={save} noValidate>
+          {master.fields.map((f, i) =>
+            f.options ?
+              <div className="login-field" key={f.name}>
+                <span>{f.label}</span>
+                <Select
+                  label={f.label}
+                  placeholder={`Choose a ${f.label.toLowerCase()}`}
+                  value={form[f.name]}
+                  options={f.options(data, form[f.name])}
+                  onChange={(value) => set(f.name, value)}
+                />
+              </div>
+            : <label className="login-field" key={f.name}>
+                <span>{f.label}</span>
+                <input
+                  type="text"
+                  value={form[f.name]}
+                  placeholder={f.placeholder}
+                  disabled={!!initial && f.fixed}
+                  onChange={(e) => set(f.name, e.target.value)}
+                  autoFocus={i === (initial && master.fields[0].fixed ? 1 : 0)}
+                />
+              </label>,
+          )}
+          {error && (
+            <p className="page-banner page-banner-error" role="alert">
+              {error}
+            </p>
+          )}
+          <div className="tag-modal-actions">
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={onCancel}
+              disabled={saving}
+            >
+              Cancel
+            </button>
+            <button type="submit" className="btn btn-primary" disabled={saving}>
+              {saving ? "Saving…" : "Save"}
+            </button>
+          </div>
+        </form>
       </div>
-      <div className="mobile-card-list">
-        {items.rows.length === 0 && (
-          <p className="table-empty">
-            No items yet. Upload the Stock Status file from Data Uploads, or add
-            an item.
+    </div>
+  );
+}
+
+function StatusConfirmModal({ master, row, onCancel, onDone }) {
+  const activating = !row.isActive;
+  const verb = activating ? "Activate" : "Deactivate";
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  async function confirm() {
+    setError("");
+    setSaving(true);
+    try {
+      await saveStockMasters({
+        Mode: `Update${master.title}`,
+        [master.id]: master.idOf(row),
+        IsActive: activating,
+      });
+      onDone();
+    } catch (err) {
+      setError(err.message);
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="tag-modal-overlay" onClick={saving ? undefined : onCancel}>
+      <div
+        className="tag-modal"
+        role="dialog"
+        aria-modal="true"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <h3>
+          {verb} {master.noun}?
+        </h3>
+        <p className="tag-modal-sub">
+          <b>{master.nameOf(row)}</b>
+        </p>
+        <p className="user-status-note">
+          {activating ? `This ${master.noun} can be used again.` : master.off}
+        </p>
+        {error && (
+          <p className="page-banner page-banner-error" role="alert">
+            {error}
           </p>
         )}
-        {items.rows.map((item, i) => (
-          <article
-            key={item.itemId}
-            className={`mobile-card ${item.isActive ? "" : "row-inactive"}`}
-          >
-            <div className="mobile-card-top">
-              <span className="mobile-card-index">#{items.start + i + 1}</span>
-              <strong className="mobile-card-id">
-                {item.itemName}
-                {item.skuCode ? ` · ${item.skuCode}` : ""}
-              </strong>
-            </div>
-            <dl className="mobile-card-meta">
-              <div>
-                <dt>Parent group</dt>
-                <dd>{item.groupName}</dd>
-              </div>
-              <div>
-                <dt>Unit</dt>
-                <dd>{item.unitCode}</dd>
-              </div>
-              <div>
-                <dt>Pcs/case</dt>
-                <dd>{item.pcsPerCase ?? "—"}</dd>
-              </div>
-              <div>
-                <dt>Status</dt>
-                <dd>{item.isActive ? "Active" : "Inactive"}</dd>
-              </div>
-            </dl>
-            <button
-              type="button"
-              className="btn btn-link"
-              onClick={() => setEdit(item)}
-            >
-              Edit
-            </button>
-          </article>
-        ))}
-      </div>
-      <Pagination
-        page={page}
-        pageSize={pageSize}
-        total={total}
-        onPage={onPage}
-        onPageSize={onPageSize}
-      />
-      {edit !== undefined && (
-        <ItemModal
-          item={edit}
-          groups={data.groups}
-          units={data.units}
-          onCancel={() => setEdit(undefined)}
-          onSaved={async () => {
-            setEdit(undefined);
-            await onSaved();
-          }}
-        />
-      )}
-    </>
-  );
-}
-
-function ItemModal({ item, groups, units, onCancel, onSaved }) {
-  const [form, setForm] = useState({
-    ItemName: item?.itemName || "",
-    SkuCode: item?.skuCode || "",
-    GroupId: item ? String(item.groupId) : "",
-    UnitId: item ? String(item.unitId) : "",
-    PcsPerCase: item?.pcsPerCase ? String(item.pcsPerCase) : "",
-    IsActive: item ? item.isActive : true,
-  });
-  const [error, setError] = useState("");
-  async function save(e) {
-    e.preventDefault();
-    try {
-      await saveStockMasters({
-        Mode: item ? "UpdateItem" : "AddItem",
-        ItemId: item?.itemId,
-        ...form,
-        GroupId: Number(form.GroupId),
-        UnitId: Number(form.UnitId),
-      });
-      await onSaved();
-    } catch (err) {
-      setError(err.message);
-    }
-  }
-  return (
-    <div className="tag-modal-overlay" onClick={onCancel}>
-      <form
-        className="tag-modal"
-        onClick={(e) => e.stopPropagation()}
-        onSubmit={save}
-      >
-        <h3>{item ? "Edit item" : "Add item"}</h3>
-        <p className="tag-modal-sub">Use the same spelling as in BUSY.</p>
-        <label className="login-field">
-          <span>Item name</span>
-          <input
-            value={form.ItemName}
-            onChange={(e) => setForm({ ...form, ItemName: e.target.value })}
-          />
-        </label>
-        <div className="login-field">
-          <span>Parent group</span>
-          <Select
-            label="Parent group"
-            value={form.GroupId}
-            options={groups
-              .filter((g) => g.isActive || String(g.groupId) === form.GroupId)
-              .map((g) => ({ value: String(g.groupId), label: g.groupName }))}
-            onChange={(GroupId) => setForm({ ...form, GroupId })}
-          />
-        </div>
-        <label className="login-field">
-          <span>SKU code (optional)</span>
-          <input
-            value={form.SkuCode}
-            onChange={(e) => setForm({ ...form, SkuCode: e.target.value })}
-          />
-        </label>
-        <div className="login-field">
-          <span>Unit</span>
-          <Select
-            label="Unit"
-            value={form.UnitId}
-            options={units
-              .filter((u) => u.isActive || String(u.unitId) === form.UnitId)
-              .map((u) => ({ value: String(u.unitId), label: u.unitCode }))}
-            onChange={(UnitId) => setForm({ ...form, UnitId })}
-          />
-        </div>
-        <label className="login-field">
-          <span>Pieces per case (optional)</span>
-          <input
-            value={form.PcsPerCase}
-            onChange={(e) => setForm({ ...form, PcsPerCase: e.target.value })}
-          />
-        </label>
-        {item && (
-          <label className="stock-check">
-            <input
-              type="checkbox"
-              checked={form.IsActive}
-              onChange={(e) => setForm({ ...form, IsActive: e.target.checked })}
-            />
-            Active
-          </label>
-        )}
-        {error && <p className="page-banner page-banner-error">{error}</p>}
         <div className="tag-modal-actions">
           <button
             type="button"
             className="btn btn-secondary"
             onClick={onCancel}
+            disabled={saving}
           >
             Cancel
           </button>
-          <button className="btn btn-primary">Save</button>
+          <button
+            type="button"
+            className={activating ? "btn btn-primary" : "btn btn-danger"}
+            onClick={confirm}
+            disabled={saving}
+          >
+            {saving ? "Saving…" : verb}
+          </button>
         </div>
-      </form>
+      </div>
     </div>
   );
 }

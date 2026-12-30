@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { Bone } from "../../components/LoadingState";
-import { isDirectLink, menuFrom } from "../../lib/access";
+import { isDirectLink, menuFrom, mergeStockPages } from "../../lib/access";
 import { fetchPages, fetchRoles, saveRole } from "../../lib/api";
 import { invalidate, useResource } from "../../lib/useResource";
 
@@ -149,7 +149,7 @@ export default function Roles() {
   const has = (page) =>
     isSuperAdmin ||
     (draft.appType === "office" && draft.pageKeys.includes(page.key));
-  const preview = menuFrom(pages.filter(has));
+  const preview = menuFrom(mergeStockPages(pages.filter(has)));
 
   function toggle(key) {
     setDraft((d) => ({
