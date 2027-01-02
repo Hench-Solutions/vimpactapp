@@ -5,6 +5,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { CheckIcon } from "../../components/Icons";
 import { ListSkeleton } from "../../components/LoadingState";
 import Pagination from "../../components/ui/Pagination";
+import RowButton from "../../components/ui/RowButton";
 import Select from "../../components/ui/Select";
 import { Headings } from "../../components/ui/SortHeading";
 import TableTools from "../../components/ui/TableTools";
@@ -106,22 +107,16 @@ export default function AllEntries() {
 
   const actions = (row) => (
     <div className="gp-actions">
-      <button
-        type="button"
-        className="btn btn-secondary btn-sm"
+      <RowButton
+        kind="view"
+        label={`View gate pass ${row.gatePassNo}`}
         onClick={() => openDetail(row)}
-        aria-label={`View gate pass ${row.gatePassNo}`}
-      >
-        View
-      </button>
-      <button
-        type="button"
-        className="btn btn-secondary btn-sm gp-delete"
+      />
+      <RowButton
+        kind="delete"
+        label={`Delete gate pass ${row.gatePassNo}`}
         onClick={() => setDeleting(row)}
-        aria-label={`Delete gate pass ${row.gatePassNo}`}
-      >
-        Delete
-      </button>
+      />
     </div>
   );
 

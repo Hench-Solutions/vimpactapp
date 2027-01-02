@@ -2578,12 +2578,6 @@ a.stat:hover {
 .mobile-card .gp-actions .btn {
   flex: 1;
 }
-.gp-delete {
-  color: var(--crit);
-}
-.gp-delete:hover {
-  border-color: var(--crit);
-}
 
 /* Gate pass detail: the way back, and the invoice status beside it. */
 .gpd-top {

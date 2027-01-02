@@ -4,6 +4,7 @@ import { ChartIcon } from "../../components/Icons";
 import { ListSkeleton } from "../../components/LoadingState";
 import EmptyState from "../../components/ui/EmptyState";
 import Pagination from "../../components/ui/Pagination";
+import RowButton from "../../components/ui/RowButton";
 import Select from "../../components/ui/Select";
 import TableTools from "../../components/ui/TableTools";
 import { useAccess } from "../../lib/access";
@@ -102,22 +103,16 @@ export default function StockView() {
 
   const actions = (row) => (
     <div className="row-actions stock-actions">
-      <button
-        type="button"
-        className="btn btn-secondary btn-sm"
+      <RowButton
+        kind="edit"
+        label={`Edit ${row.countNo}, ${row.itemName} on ${fileDate(row.countDate)}`}
         onClick={() => setEditing(row)}
-        aria-label={`Edit ${row.countNo}, ${row.itemName} on ${fileDate(row.countDate)}`}
-      >
-        Edit
-      </button>
-      <button
-        type="button"
-        className="btn btn-sm stock-delete"
+      />
+      <RowButton
+        kind="delete"
+        label={`Delete ${row.countNo}, ${row.itemName} on ${fileDate(row.countDate)}`}
         onClick={() => setDeleting(row)}
-        aria-label={`Delete ${row.countNo}, ${row.itemName} on ${fileDate(row.countDate)}`}
-      >
-        Delete
-      </button>
+      />
     </div>
   );
 

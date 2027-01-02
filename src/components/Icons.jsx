@@ -181,3 +181,22 @@ export function PlusIcon(props) {
     </Icon>
   );
 }
+
+export function EditIcon(props) {
+  return (
+    <Icon size={16} {...props}>
+      <path d="M4 20l1-4L16 5l3 3L8 19l-4 1zM14 7l3 3" {...stroke} />
+    </Icon>
+  );
+}
+
+export function TrashIcon(props) {
+  return (
+    <Icon size={16} {...props}>
+      <path
+        d="M4 7h16M9 7V4.5h6V7M6.5 7l1 12.5h9l1-12.5M10 11v5M14 11v5"
+        {...stroke}
+      />
+    </Icon>
+  );
+}

@@ -278,20 +278,6 @@
   font-size: 11.5px;
   font-weight: 700;
 }
-.btn.stock-delete {
-  min-height: 30px;
-  padding: 0 10px;
-  border-color: var(--line);
-  background: none;
-  color: var(--ink-soft);
-  font-weight: 600;
-}
-.btn.stock-delete:hover,
-.btn.stock-delete:focus-visible {
-  border-color: var(--crit);
-  background: var(--crit-soft);
-  color: var(--crit);
-}
 .data-table tbody tr.stock-new,
 .mobile-card.stock-new {
   background: color-mix(in srgb, var(--brand-green) 9%, var(--card));
@@ -335,7 +321,8 @@
   min-height: var(--control-height-sm);
 }
 
-@media (min-width: 1101px) and (max-width: 1280px) {
+/* Beside the sidebar: tighter cells, so the table still fits. */
+@media (min-width: 861px) and (max-width: 1280px) {
   .data-table.stock-table th,
   .data-table.stock-table td {
     padding-inline: 7px;
@@ -355,17 +342,32 @@
     white-space: normal;
   }
 }
-/* Beside the sidebar there is no room for the table: cards, two to a row. */
 @media (min-width: 861px) and (max-width: 1100px) {
-  .stock-page .table-desktop {
+  .data-table.stock-table th,
+  .data-table.stock-table td {
+    padding-inline: 5px;
+    font-size: 12px;
+    white-space: normal;
+  }
+  .data-table.stock-table .stock-item {
+    min-width: 110px;
+  }
+}
+
+@media (min-width: 861px) and (max-width: 960px) {
+  .data-table.stock-table .stock-item {
+    min-width: 110px;
+  }
+  /* Room for the item name: no row number, and the lesser columns may wrap. */
+  .stock-table th:first-child,
+  .stock-table td.stock-index {
     display: none;
   }
-  .stock-page .mobile-card-list {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .data-table.stock-table td.stock-minor {
+    overflow-wrap: anywhere;
   }
-  .stock-card-foot {
-    margin-top: auto;
+  .stock-table .stock-actions {
+    flex-direction: column;
   }
 }
 

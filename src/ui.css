@@ -401,6 +401,12 @@ input[type="checkbox"]:disabled {
   gap: 6px;
   white-space: nowrap;
 }
+.btn.row-danger {
+  color: var(--crit);
+}
+.btn.row-danger:not(:disabled):hover {
+  border-color: var(--crit);
+}
 
 @media (max-width: 860px) {
   :root {

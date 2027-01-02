@@ -7,6 +7,7 @@ import { ListSkeleton } from "../../components/LoadingState";
 import ActionMenu from "../../components/ui/ActionMenu";
 import EmptyState from "../../components/ui/EmptyState";
 import Pagination from "../../components/ui/Pagination";
+import RowButton from "../../components/ui/RowButton";
 import Select from "../../components/ui/Select";
 import { Headings } from "../../components/ui/SortHeading";
 import TableTools from "../../components/ui/TableTools";
@@ -118,18 +119,15 @@ export default function Uploads() {
 
   const buttons = (row) => (
     <div className="row-actions">
-      <button
-        type="button"
-        className="btn btn-secondary btn-sm"
+      <RowButton
+        kind="view"
+        label={`View upload ${row.dumpId}`}
         onClick={() =>
           navigate(`/data-uploads/${row.dumpId}`, {
             state: { from: location.pathname + location.search },
           })
         }
-        aria-label={`View upload ${row.dumpId}`}
-      >
-        View
-      </button>
+      />
       {actions.itemsFor(row).length > 0 && (
         <ActionMenu
           label={`More actions for upload ${row.dumpId}`}

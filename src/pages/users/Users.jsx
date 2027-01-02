@@ -3,6 +3,7 @@ import { useState } from "react";
 import { ListSkeleton } from "../../components/LoadingState";
 import ActionMenu from "../../components/ui/ActionMenu";
 import Pagination from "../../components/ui/Pagination";
+import RowButton from "../../components/ui/RowButton";
 import Select from "../../components/ui/Select";
 import { Headings } from "../../components/ui/SortHeading";
 import TableTools from "../../components/ui/TableTools";
@@ -113,7 +114,7 @@ export default function Users() {
     afterChange();
   }
 
-  /** One line per row: Edit, and the less common actions in a menu. */
+  /** One line per row: edit, and the less common actions in a menu. */
   function actions(row) {
     const items = [];
     if (usesGuardApp(roles, row.role))
@@ -127,14 +128,11 @@ export default function Users() {
       });
     return (
       <div className="row-actions">
-        <button
-          type="button"
-          className="btn btn-secondary btn-sm"
+        <RowButton
+          kind="edit"
+          label={`Edit ${row.name}`}
           onClick={() => setModalUser(row)}
-          aria-label={`Edit ${row.name}`}
-        >
-          Edit
-        </button>
+        />
         {items.length > 0 ?
           <ActionMenu label={`More actions for ${row.name}`} items={items} />
         : <span className="row-actions-gap" />}

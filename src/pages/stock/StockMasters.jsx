@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { ListSkeleton } from "../../components/LoadingState";
 import ActionMenu from "../../components/ui/ActionMenu";
 import Pagination from "../../components/ui/Pagination";
+import RowButton from "../../components/ui/RowButton";
 import Select from "../../components/ui/Select";
 import { Headings } from "../../components/ui/SortHeading";
 import TableTools from "../../components/ui/TableTools";
@@ -269,14 +270,11 @@ function MasterList({ master, onShow }) {
 
   const actions = (row) => (
     <div className="row-actions">
-      <button
-        type="button"
-        className="btn btn-secondary btn-sm"
+      <RowButton
+        kind="edit"
+        label={`Edit ${master.nameOf(row)}`}
         onClick={() => setEditing(row)}
-        aria-label={`Edit ${master.nameOf(row)}`}
-      >
-        Edit
-      </button>
+      />
       <ActionMenu
         label={`More actions for ${master.nameOf(row)}`}
         items={[

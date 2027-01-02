@@ -7,6 +7,7 @@ import { ListSkeleton } from "../../components/LoadingState";
 import DatePicker from "../../components/ui/DatePicker";
 import EmptyState from "../../components/ui/EmptyState";
 import Pagination from "../../components/ui/Pagination";
+import RowButton from "../../components/ui/RowButton";
 import Select from "../../components/ui/Select";
 import TableTools from "../../components/ui/TableTools";
 import { useAccess } from "../../lib/access";
@@ -165,22 +166,16 @@ export default function StockEntry() {
               }
               action={(row) => (
                 <div className="row-actions stock-actions">
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
+                  <RowButton
+                    kind="edit"
+                    label={`Edit ${row.countNo}, ${row.itemName}`}
                     onClick={() => setEditing(row)}
-                    aria-label={`Edit ${row.countNo}, ${row.itemName}`}
-                  >
-                    Edit
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-sm stock-delete"
+                  />
+                  <RowButton
+                    kind="remove"
+                    label={`Remove ${row.countNo}, ${row.itemName}`}
                     onClick={() => askRemove(row)}
-                    aria-label={`Remove ${row.countNo}, ${row.itemName}`}
-                  >
-                    Remove
-                  </button>
+                  />
                 </div>
               )}
             />
