@@ -74,6 +74,7 @@ export default function PurchaseVouchers() {
   return (
     <div className="table-page">
       <ReportForm
+        generate
         filters={filters}
         placeholder="Bill no, supplier or item"
         dateName="Date"

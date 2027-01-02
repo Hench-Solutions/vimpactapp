@@ -10,8 +10,9 @@ import MissedGatePass from "../pages/gatepass/MissedGatePass";
 import InvoiceReconciliation from "../pages/reports/InvoiceReconciliation";
 import MissingReceipts from "../pages/reports/MissingReceipts";
 import PurchaseVouchers from "../pages/reports/PurchaseVouchers";
-import Stock from "../pages/stock/Stock";
+import StockEntry from "../pages/stock/StockEntry";
 import StockMasters from "../pages/stock/StockMasters";
+import StockView from "../pages/stock/StockView";
 import Records from "../pages/uploads/Records";
 import UploadDetail from "../pages/uploads/UploadDetail";
 import Uploads from "../pages/uploads/Uploads";
@@ -45,21 +46,20 @@ export const SCREENS = {
       <LabelPrinting />
     </Suspense>
   ),
-  "stock.entry": <Stock />,
-  "stock.view": <Stock />,
+  "stock.entry": <StockEntry />,
+  "stock.view": <StockView />,
   "stock.masters": <StockMasters />,
 };
 
-const OLD_STOCK_PATHS = ["/stock/entry", "/stock/view"].map((path) => ({
-  path,
-  title: "Stock Entries",
-  element: <Navigate to="/stock" replace />,
-}));
+/** The address the one stock page had; goes to the page the role has. */
+const oldStockPath = (to, title) => [
+  { path: "/stock", title, element: <Navigate to={to} replace /> },
+];
 
 /** Extra routes that belong to a page. */
 export const SUB_SCREENS = {
-  "stock.entry": OLD_STOCK_PATHS,
-  "stock.view": OLD_STOCK_PATHS,
+  "stock.entry": oldStockPath("/stock/entry", "Stock Entry"),
+  "stock.view": oldStockPath("/stock/view", "Stock View"),
   "data.uploads": [
     // Before the upload route, so its title is found first.
     {

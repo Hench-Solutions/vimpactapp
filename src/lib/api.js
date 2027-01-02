@@ -372,6 +372,30 @@ export async function addStock(fields) {
   return postJson("/Stock/entry", { ...fields, tz: timeZoneOffset() });
 }
 
+export async function fetchStockDrafts() {
+  return unwrap(await send("/Stock/entry/drafts"));
+}
+
+export async function publishStock(countIds) {
+  return postJson("/Stock/entry/publish", { CountIds: countIds });
+}
+
+export async function removeStockDraft(countId) {
+  return postJson("/Stock/entry/remove", { CountId: countId });
+}
+
+export async function editStockDraft(fields) {
+  return postJson("/Stock/entry/edit", { ...fields, tz: timeZoneOffset() });
+}
+
+export async function fetchStockViewOptions() {
+  return unwrap(await send("/Stock/view/options"));
+}
+
+export async function editStockEntry(fields) {
+  return postJson("/Stock/view/edit", { ...fields, tz: timeZoneOffset() });
+}
+
 export async function fetchStockDates() {
   return unwrap(await send("/Stock/view/dates"));
 }

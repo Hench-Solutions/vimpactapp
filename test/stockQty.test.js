@@ -1,6 +1,5 @@
 import { expect, test } from "bun:test";
 
-import { showAdded } from "../src/pages/stock/stockFilters.js";
 import {
   formatQty,
   quantityProblem,
@@ -29,20 +28,4 @@ test("commas are accepted only between groups of digits", () => {
   expect(toQuantity("12,34,567.5")).toBe(1234567.5);
   expect(quantityProblem("1,5", true)).toMatch(/as a number/);
   expect(quantityProblem("1.2,5", true)).toMatch(/as a number/);
-});
-
-test("an entry just added is not hidden by the filters", () => {
-  const today = "2026-12-30";
-  const cleared = { search: "", group: "", sort: "", dir: "" };
-  const year = { from: "2026-04-01", to: today };
-  expect(showAdded(year, "2026-12-01", today)).toEqual(cleared);
-  const only = (day) => ({ ...cleared, from: day, to: day });
-  expect(showAdded(year, "2026-03-01", today)).toEqual(only("2026-03-01"));
-  expect(showAdded({ from: "", to: "2026-12-01" }, today, today)).toEqual(
-    only(today),
-  );
-  // Clearing the only filter brings this financial year back.
-  const undated = { from: "", to: "" };
-  expect(showAdded(undated, "2026-12-01", today)).toEqual(cleared);
-  expect(showAdded(undated, "2026-03-01", today)).toEqual(only("2026-03-01"));
 });

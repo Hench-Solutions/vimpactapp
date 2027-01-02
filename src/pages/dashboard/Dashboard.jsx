@@ -107,7 +107,7 @@ export default function Dashboard() {
   const entries = pathOf("gatepass.entries");
   const users = pathOf("users.list");
   const report = pathOf("reports.mis");
-  const stockPath = pathOf("stock.entry") ?? pathOf("stock.view");
+  const stockPath = pathOf("stock.view");
   const stock = useResource(
     stockPath ? "stock-view-dates" : "stock-view-dates:skip",
     () => (stockPath ? fetchStockDates() : Promise.resolve({ dates: [] })),

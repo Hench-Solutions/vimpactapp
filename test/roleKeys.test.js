@@ -8,9 +8,7 @@ import {
   pagesOf,
   sameKeys,
   sectionsOf,
-  stockLevel,
   withPage,
-  withStockLevel,
 } from "../src/pages/users/roleKeys.js";
 
 const page = (key, section = "Stock", title = key, adminOnly = false) => ({
@@ -22,13 +20,13 @@ const page = (key, section = "Stock", title = key, adminOnly = false) => ({
 const pages = [
   page("dashboard", "Dashboard", "Dashboard"),
   page("users.list", "User Management", "Users", true),
-  page("stock.entry", "Stock", "Stock Entries: Add"),
-  page("stock.view", "Stock", "Stock Entries: View"),
+  page("stock.entry", "Stock", "Stock Entry"),
+  page("stock.view", "Stock", "Stock View"),
   page("stock.masters", "Stock", "Stock Masters", true),
 ];
 const sections = sectionsOf(pages, "Admin");
 const [, , stock] = sections;
-const [view, add] = stock.pages;
+const [add, view] = stock.pages;
 const choices = sections.flatMap((group) => group.pages);
 const role = (pageKeys, key = "Finance", appType = "office") => ({
   key,
@@ -39,11 +37,15 @@ const role = (pageKeys, key = "Finance", appType = "office") => ({
 const titles = (groups) =>
   groups.flatMap((group) => group.pages.map((p) => p.title));
 
-test("stock has a view and an add checkbox, viewing first", () => {
+test("stock entry and view are separate checkboxes", () => {
   expect(titles([stock])).toEqual([
-    "View stock entries",
-    "Add stock entries",
+    "Add, edit and publish stock",
+    "View published stock (Admin can also edit)",
     "Stock Masters",
+  ]);
+  expect(withPage([], add, true)).toEqual(["stock.entry"]);
+  expect(withPage(["stock.entry", "stock.view"], view, false)).toEqual([
+    "stock.entry",
   ]);
 });
 
@@ -59,56 +61,6 @@ test("Admin-only pages are offered to Admin alone", () => {
     expect(groups.map((g) => g.section)).toEqual(["Dashboard", "Stock"]);
     expect(titles(groups)).not.toContain("Stock Masters");
   }
-});
-
-test("adding stock includes viewing it", () => {
-  const both = withPage([], add, true);
-  expect(both).toEqual(["stock.entry", "stock.view"]);
-  expect(isOn(view, both) && isOn(add, both)).toBe(true);
-  expect(withPage(both, add, false)).toEqual(["stock.view"]);
-  expect(withPage(both, view, false)).toEqual([]);
-  expect(withPage([], view, true)).toEqual(["stock.view"]);
-  expect(isOn(add, ["stock.view"])).toBe(false);
-});
-
-test("with one stock key on offer it is a plain checkbox", () => {
-  const [only] = sectionsOf([page("stock.view")], "Finance")[0].pages;
-  expect(only.title).toBe("View stock entries");
-  expect(isOn(only, ["stock.entry"])).toBe(false);
-  expect(withPage(["stock.entry"], only, true)).toEqual([
-    "stock.entry",
-    "stock.view",
-  ]);
-});
-
-test("each level maps onto the stock keys", () => {
-  expect(stockLevel(["stock.entry"])).toBe("add");
-  expect(stockLevel(["stock.view", "stock.entry"])).toBe("add");
-  expect(stockLevel(["stock.view"])).toBe("view");
-  expect(stockLevel(["dashboard"])).toBe("none");
-  expect(withStockLevel(["dashboard"], "view")).toEqual([
-    "dashboard",
-    "stock.view",
-  ]);
-  expect(withStockLevel(["stock.view"], "add")).toEqual([
-    "stock.entry",
-    "stock.view",
-  ]);
-  expect(withStockLevel(["dashboard", "stock.entry"], "none")).toEqual([
-    "dashboard",
-  ]);
-});
-
-test("saved stock keys survive until another level is chosen", () => {
-  const saved = ["stock.entry"];
-  expect(isOn(view, saved) && isOn(add, saved)).toBe(true);
-  expect(withPage(saved, add, true, saved)).toEqual(saved);
-  const off = withPage(saved, view, false, saved);
-  expect(off).toEqual([]);
-  expect(withPage(off, add, true, saved)).toEqual(saved);
-  const less = withPage(saved, add, false, saved);
-  expect(less).toEqual(["stock.view"]);
-  expect(withPage(less, add, true, saved)).toEqual(saved);
 });
 
 test("other checkboxes add and remove their own key", () => {
@@ -133,19 +85,9 @@ test("saving without edits sends back exactly the stored keys", () => {
     // Touching any checkbox and putting it back changes nothing.
     for (const choice of sectionsOf(pages, "Finance").flatMap((g) => g.pages)) {
       const on = isOn(choice, start);
-      expect(withPage(start, choice, on, stored)).toEqual(stored);
-      let keys = withPage(start, choice, !on, stored);
-      keys = withPage(keys, choice, on, stored);
-      // Ticking view again does not bring adding back by itself.
-      if (choice.key === "stock.view" && stockLevel(stored) === "add") {
-        expect(keys).toEqual(["dashboard", "stock.view"]);
-        keys = withPage(keys, add, true, stored);
-      }
-      // Unticking add leaves viewing on.
-      if (choice.key === "stock.entry" && stockLevel(stored) === "none") {
-        expect(keys).toEqual(["dashboard", "stock.view"]);
-        keys = withPage(keys, view, false, stored);
-      }
+      expect(withPage(start, choice, on)).toEqual(start);
+      let keys = withPage(start, choice, !on);
+      keys = withPage(keys, choice, on);
       expect(sameKeys(keysToSave(role(keys), pages), stored)).toBe(true);
     }
   }
@@ -171,10 +113,10 @@ test("keys of pages not listed are left for the API to keep", () => {
   expect(keysToSave(r, pages)).toEqual(["dashboard"]);
 });
 
-test("the preview follows sidebar order with one Stock Entries page", () => {
+test("the preview follows sidebar order", () => {
   expect(
     pagesOf(["stock.view", "stock.entry", "dashboard"], pages).map(
       (p) => p.title,
     ),
-  ).toEqual(["Dashboard", "Stock Entries"]);
+  ).toEqual(["Dashboard", "Stock Entry", "Stock View"]);
 });

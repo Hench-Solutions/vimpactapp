@@ -7,7 +7,8 @@ import "./reconciliation.css";
 
 /**
  * The bar over a table: its own fields (children), search, dates if it has
- * any (dateName), Generate and Reset.
+ * any (dateName), the button and Reset. The button says Search; reports say
+ * Generate.
  * filters: what useReportFilters returned. question: shown until a report is
  * asked for; not needed by one that shows at once.
  */
@@ -20,6 +21,7 @@ export default function ReportForm({
   busy,
   onGenerate,
   searchLabel = "Search",
+  generate = false,
   actions,
   children,
 }) {
@@ -69,7 +71,13 @@ export default function ReportForm({
           </>
         )}
         <button type="submit" className="btn btn-primary" disabled={busy}>
-          {busy ? "Generating…" : "Generate"}
+          {generate ?
+            busy ?
+              "Generating…"
+            : "Generate"
+          : busy ?
+            "Searching…"
+          : "Search"}
         </button>
         <button type="button" className="btn btn-secondary" onClick={reset}>
           Reset
@@ -86,7 +94,7 @@ export default function ReportForm({
           <EmptyState
             icon={<ChartIcon size={26} />}
             title={question}
-            hint="This financial year up to today is already chosen. Change it if you need to, then press Generate."
+            hint={`This financial year up to today is already chosen. Change it if you need to, then press ${generate ? "Generate" : "Search"}.`}
           />
         </div>
       )}

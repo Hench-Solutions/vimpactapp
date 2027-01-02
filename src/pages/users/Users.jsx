@@ -147,6 +147,19 @@ export default function Users() {
 
   return (
     <div className="table-page">
+      <div className="table-tools">
+        <div className="table-actions">
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={!users.data || !roleData.data}
+            onClick={() => setModalUser(null)}
+          >
+            + Add User
+          </button>
+        </div>
+      </div>
+
       <ReportForm
         filters={form}
         placeholder="Name, mobile, role or gate"
@@ -187,15 +200,7 @@ export default function Users() {
 
       {users.data && roleData.data && (
         <div>
-          <TableTools count={filtered.length} noun="user">
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={() => setModalUser(null)}
-            >
-              + Add User
-            </button>
-          </TableTools>
+          <TableTools count={filtered.length} noun="user" />
           <div className="table-wrap table-desktop table-scroll">
             <table className="data-table table-auto">
               <thead>

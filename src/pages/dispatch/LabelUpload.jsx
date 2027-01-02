@@ -25,8 +25,8 @@ export default function LabelUpload({
         <div>
           <h3>Find invoices by date</h3>
           <p>
-            Choose the invoice dates and press Generate. Invoices from every
-            saved sales Excel in those dates are loaded for printing.
+            Choose the invoice dates and press Search. Invoices from every saved
+            sales Excel in those dates are loaded for printing.
           </p>
           {!dates.from && !dates.to && (
             <small className="lbl-find-hint">Choose at least one date.</small>
@@ -67,7 +67,7 @@ export default function LabelUpload({
             disabled={reading || (!dates.from && !dates.to)}
             onClick={findInvoices}
           >
-            {reading ? "Generating…" : "Generate"}
+            {reading ? "Searching…" : "Search"}
           </button>
           <button type="button" className="btn btn-secondary" onClick={reset}>
             Reset

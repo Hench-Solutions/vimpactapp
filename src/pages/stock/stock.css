@@ -1,4 +1,4 @@
-/* Stock Entries: the add panel leads, the filter bar sits quietly under it. */
+/* Stock Entry and Stock View. */
 .table-page.stock-page {
   gap: 16px;
 }
@@ -50,10 +50,9 @@
 }
 .stock-add-fields {
   display: grid;
-  grid-template-columns: 150px minmax(0, 1fr) minmax(0, 1.6fr) 170px auto;
+  grid-template-columns: 150px minmax(180px, 1fr) minmax(0, 2fr) 160px auto;
   align-items: end;
   gap: 12px;
-  max-width: 1240px;
 }
 .stock-add-fields .toolbar-field {
   min-width: 0;
@@ -215,29 +214,6 @@
   font-weight: 500;
 }
 
-/* ---------- Filters ---------- */
-.stock-page .table-toolbar.stock-filters {
-  --control-height: 36px;
-  gap: 10px 12px;
-  padding: 10px 14px;
-  background: color-mix(in srgb, var(--card) 55%, transparent);
-  border: 1px solid var(--line);
-  box-shadow: none;
-}
-.stock-filters .toolbar-field {
-  gap: 4px;
-  font-size: 12px;
-}
-.stock-filters > .btn-primary {
-  background: var(--card);
-  border-color: var(--brand-green-dark);
-  color: var(--brand-green-dark);
-}
-.stock-filters > .btn-primary:not(:disabled):hover {
-  background: var(--brand-green-soft);
-  filter: none;
-}
-
 /* ---------- Count and downloads ---------- */
 .stock-page .table-tools {
   min-height: var(--control-height-sm);
@@ -352,9 +328,11 @@
   font-size: 12.5px;
   font-weight: 700;
 }
-.stock-card-foot .stock-delete {
-  min-height: var(--control-height-sm);
+.stock-card-foot .stock-actions {
   margin-left: auto;
+}
+.stock-card-foot .stock-actions .btn {
+  min-height: var(--control-height-sm);
 }
 
 @media (min-width: 1101px) and (max-width: 1280px) {
@@ -392,21 +370,6 @@
 }
 
 @media (max-width: 860px) {
-  .stock-page .table-toolbar.stock-filters {
-    --control-height: 44px;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .stock-filters .toolbar-field {
-    min-width: 0;
-  }
-  .stock-filters .toolbar-field:nth-child(-n + 2) {
-    grid-column: 1 / -1;
-  }
-  .stock-filters .control {
-    width: 100%;
-    min-width: 0;
-  }
   .stock-add-head,
   .stock-add-body {
     padding-inline: 14px;

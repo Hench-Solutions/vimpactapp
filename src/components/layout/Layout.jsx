@@ -5,7 +5,6 @@ import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import {
   AccessContext,
   FORBIDDEN_EVENT,
-  mergeStockPages,
   UNREACHABLE_EVENT,
 } from "../../lib/access";
 import { fetchMe } from "../../lib/api";
@@ -144,8 +143,7 @@ export default function Layout() {
   }
 
   const loggedIn = isLoggedIn();
-  const { access: loaded, error, retry } = useLoadedAccess(loggedIn);
-  const access = loaded && { ...loaded, pages: mergeStockPages(loaded.pages) };
+  const { access, error, retry } = useLoadedAccess(loggedIn);
 
   if (!loggedIn) return <Navigate to="/login" replace />;
 

@@ -135,6 +135,7 @@ export default function MissingReceipts() {
   return (
     <div className="table-page">
       <ReportForm
+        generate
         filters={filters}
         placeholder="Invoice no. or receipt no."
         dateName="Invoice date"

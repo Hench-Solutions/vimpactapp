@@ -292,18 +292,30 @@ function MasterList({ master, onShow }) {
 
   return (
     <div className="table-page">
-      <div className="rv-shows" role="group" aria-label="Master to show">
-        {MASTERS.map((m) => (
+      <div className="table-tools">
+        <div className="rv-shows" role="group" aria-label="Master to show">
+          {MASTERS.map((m) => (
+            <button
+              key={m.key}
+              type="button"
+              aria-pressed={m === master}
+              onClick={() => onShow(m.key)}
+            >
+              {m.label}{" "}
+              {data && <b>{data[m.key].length.toLocaleString("en-IN")}</b>}
+            </button>
+          ))}
+        </div>
+        <div className="table-actions">
           <button
-            key={m.key}
             type="button"
-            aria-pressed={m === master}
-            onClick={() => onShow(m.key)}
+            className="btn btn-primary"
+            disabled={!data}
+            onClick={() => setEditing(null)}
           >
-            {m.label}{" "}
-            {data && <b>{data[m.key].length.toLocaleString("en-IN")}</b>}
+            + Add {master.title}
           </button>
-        ))}
+        </div>
       </div>
 
       <ReportForm
@@ -363,15 +375,7 @@ function MasterList({ master, onShow }) {
             count={filtered.length}
             noun={master.noun}
             note={master.note}
-          >
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={() => setEditing(null)}
-            >
-              + Add {master.title}
-            </button>
-          </TableTools>
+          />
           <div className="table-wrap table-desktop table-scroll">
             <table className="data-table table-auto">
               <thead>

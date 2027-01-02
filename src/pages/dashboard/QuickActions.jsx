@@ -11,7 +11,8 @@ import {
 /** The pages used every day, in the order shown. */
 const ACTIONS = [
   { keys: ["data.uploads"], Icon: UploadIcon },
-  { keys: ["stock.entry", "stock.view"], Icon: BoxIcon },
+  { keys: ["stock.entry"], Icon: BoxIcon },
+  { keys: ["stock.view"], Icon: BoxIcon },
   { keys: ["dispatch.labels"], Icon: TagIcon },
   { keys: ["gatepass.missed"], Icon: TicketIcon },
   { keys: ["reports.mis"], Icon: ChartIcon },

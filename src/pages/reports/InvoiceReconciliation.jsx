@@ -286,6 +286,7 @@ export default function InvoiceReconciliation({ operational = false }) {
   return (
     <div className="table-page">
       <ReportForm
+        generate
         filters={filters}
         className="recon-filters"
         placeholder={operational ? "Bill, PO, docket…" : "Bill, PO, UTR…"}

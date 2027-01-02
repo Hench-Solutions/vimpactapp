@@ -354,7 +354,7 @@ export default function Roles() {
                     locked={locked}
                     onToggle={(page, on) =>
                       edit((now) => ({
-                        pageKeys: withPage(now, page, on, savedKeys),
+                        pageKeys: withPage(now, page, on),
                       }))
                     }
                   />
