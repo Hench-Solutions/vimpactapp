@@ -25,8 +25,8 @@ test("the summary has the client's lines, and a Grand Total of them all", () => 
     ["Awaiting payment", 0],
     ["Partly paid (UTR Received)", 0],
     ["Partly paid (Refer CREDABLE)", 0],
-    ["Fully paid (Refer CREDABLE)", 0],
     ["Fully paid (UTR Received)", 4],
+    ["Fully paid (Refer CREDABLE)", 0],
   ]);
   expect([total.count, total.NetPayable]).toEqual([6, 300.3]);
 });

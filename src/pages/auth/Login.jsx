@@ -85,7 +85,7 @@ function ClassicLogin({
         />
         <div className="login-panel-text">
           <h1>Vimpact App</h1>
-          <p>One workspace for gate reconciliation, users, and reports.</p>
+          <p>Gate passes, stock, uploads and reports in one place.</p>
         </div>
       </div>
 
@@ -171,7 +171,7 @@ function ModernLogin({
         />
         <h1 className="mlogin-title">Vimpact App</h1>
         <p className="mlogin-sub">
-          Gate reconciliation, users &amp; reports — one workspace
+          Gate passes, stock, uploads and reports in one place.
         </p>
 
         <div className="mlogin-field">

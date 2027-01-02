@@ -382,7 +382,7 @@ function GatePassView({ gatePassId, record }) {
                       aria-pressed={activeIdx === i}
                       onClick={() => setActiveIdx(i)}
                     >
-                      Pic {i + 1}
+                      Photo {i + 1}
                     </button>
                   ))}
                 </div>

@@ -7,8 +7,9 @@ const TONES = {
   "Partly paid (UTR Received)": "warn",
   "Partly paid (Refer CREDABLE)": "warn",
   "Paid, not in bank": "warn",
-  "Fully paid (Refer CREDABLE)": "good",
   "Fully paid (UTR Received)": "good",
+  "Fully paid (Refer CREDABLE)": "good",
+  "Settled by debit note": "good",
   "Fully returned": "neutral",
   "Party not tracked": "neutral",
 };

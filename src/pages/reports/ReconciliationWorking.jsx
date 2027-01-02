@@ -9,6 +9,8 @@ import { statusTone } from "./reconciliationStatus";
 function verdict({ status, payments, HairCut }) {
   if (status === "Party not tracked")
     return "This party's IRN and payment reports are not uploaded, so its payments cannot be followed.";
+  if (status === "Settled by debit note")
+    return "Debit notes covered the whole payment, so no money moved and no receipt is due.";
   if (status === "Fully returned")
     return "All of this invoice came back as a sales return, so nothing is left to receive.";
   if (!payments.length)

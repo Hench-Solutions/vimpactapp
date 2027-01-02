@@ -353,7 +353,7 @@ export default function InvoiceReconciliation({ operational = false }) {
             hint={
               operational ?
                 "Nothing is overdue for these dates, party, status or search."
-              : "Nothing matches these dates, party, status or search. If this is a new start, add the invoice, IRN, payment, bank and sales return files first."
+              : "Nothing matches these dates, party, status or search. If nothing is uploaded yet, add the invoice, IRN, payment, bank and sales return files first."
             }
           >
             {!operational && (

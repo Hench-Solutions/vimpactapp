@@ -51,6 +51,7 @@ export const SUMMARY_COLUMNS = [
 const EXTRA = new Set([
   "Payment Due",
   "Paid, not in bank",
+  "Settled by debit note",
   "Fully returned",
   "Party not tracked",
 ]);
